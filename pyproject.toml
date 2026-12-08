@@ -1,0 +1,53 @@
+[project]
+name = "policypilot-ai"
+version = "0.1.0"
+description = "PolicyPilot AI — Policy-grounded RAG assistant for corporate finance teams"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-text-splitters>=0.3.0",
+    "langchain-chroma>=0.2.0",
+    "langchain-google-genai>=2.0.0",
+    "langchain-openai>=0.2.0",
+    "chromadb>=0.5.0",
+    "pymupdf>=1.24.0",
+    "reportlab>=4.2.0",
+    "scikit-learn>=1.5.0",
+    "numpy>=1.26.0,<2.3.0",
+    "python-dotenv>=1.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.27.0",
+    "ruff>=0.8.0",
+    "pyright>=1.1.390",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+include = ["src", "tests", "scripts"]
+exclude = ["**/__pycache__", ".venv", "data"]
+reportMissingImports = true
+reportMissingTypeStubs = false

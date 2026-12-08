@@ -1,0 +1,173 @@
+"""Per-session sliding window memory (deque maxlen=5) and follow-up contextualization."""
+
+from __future__ import annotations
+
+import logging
+import re
+from collections import deque
+from dataclasses import dataclass
+from threading import Lock
+
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from src.guardrails.pii import redact_pii
+
+logger = logging.getLogger("policypilot.rag.memory")
+
+_FOLLOWUP_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"^(what|how)\s+about\b", re.IGNORECASE),
+    re.compile(r"^(and\s+)?(what|how)\s+(if|for|about)\b", re.IGNORECASE),
+    re.compile(r"\b(that|it|this|those|these|them|same|above|previous)\b", re.IGNORECASE),
+    re.compile(r"^(is|are|does|do|can|will)\s+(it|that|this|they)\b", re.IGNORECASE),
+)
+
+_TOPIC_KEYWORDS = (
+    "meals",
+    "travel",
+    "office supplies",
+    "software",
+    "saas",
+    "cloud",
+    "infra",
+    "hardware",
+    "purchase order",
+    "po",
+    "gstin",
+    "gst",
+    "itc",
+    "emergency",
+    "auto-approve",
+    "reimbursement",
+    "receipt",
+)
+
+
+@dataclass(frozen=True)
+class MemoryMessage:
+    """Single PII-redacted conversation turn stored in session memory."""
+
+    role: str
+    content: str
+
+
+class SessionMemoryStore:
+    """Thread-safe sliding window memory storing at most max_messages per session."""
+
+    def __init__(self, max_messages: int = 5) -> None:
+        self.max_messages = max_messages
+        self._sessions: dict[str, deque[MemoryMessage]] = {}
+        self._lock = Lock()
+
+    def get_history(self, session_id: str) -> list[MemoryMessage]:
+        with self._lock:
+            buf = self._sessions.get(session_id)
+            return list(buf) if buf is not None else []
+
+    def add_message(self, session_id: str, role: str, content: str) -> None:
+        redacted = redact_pii(content)
+        with self._lock:
+            if session_id not in self._sessions:
+                self._sessions[session_id] = deque(maxlen=self.max_messages)
+            self._sessions[session_id].append(MemoryMessage(role=role, content=redacted))
+
+    def add_turn(self, session_id: str, user_query: str, assistant_answer: str) -> None:
+        self.add_message(session_id, "user", user_query)
+        self.add_message(session_id, "assistant", assistant_answer)
+
+    def clear_session(self, session_id: str) -> bool:
+        with self._lock:
+            return self._sessions.pop(session_id, None) is not None
+
+    def session_count(self) -> int:
+        with self._lock:
+            return len(self._sessions)
+
+
+def needs_contextualization(query: str, history: list[MemoryMessage]) -> bool:
+    """Heuristic check for whether a query depends on prior conversation turns."""
+    if not history:
+        return False
+    stripped = query.strip()
+    if not stripped:
+        return False
+    if any(pattern.search(stripped) for pattern in _FOLLOWUP_PATTERNS):
+        return True
+    # Very short elliptical query without explicit subject (e.g. "For travel?" / "Above ₹10,000?")
+    words = stripped.split()
+    return len(words) <= 5 and not any(
+        kw in stripped.lower() for kw in ("policy", "guide", "slab", "slabs", "threshold")
+    )
+
+
+def _deterministic_contextualize(query: str, history: list[MemoryMessage]) -> str:
+    """Rewrite a follow-up query deterministically using recent user turns."""
+    last_user_msgs = [m.content for m in history if m.role == "user"]
+    if not last_user_msgs:
+        return query
+
+    prev_user = last_user_msgs[-1].strip()
+    q_clean = query.strip()
+
+    # Case 1: "What about travel?" / "How about hardware?" after asking about a policy cap/rule
+    swap_match = re.match(
+        r"^(?:what|how|and)\s+(?:about|for)\s+(.+?)\??$",
+        q_clean,
+        flags=re.IGNORECASE,
+    )
+    if swap_match:
+        new_subject = swap_match.group(1).strip().rstrip("?.")
+        for topic in _TOPIC_KEYWORDS:
+            if re.search(rf"\b{re.escape(topic)}\b", prev_user, flags=re.IGNORECASE):
+                rewritten = re.sub(
+                    rf"\b{re.escape(topic)}\b",
+                    new_subject,
+                    prev_user,
+                    count=1,
+                    flags=re.IGNORECASE,
+                )
+                return rewritten
+        return f"{q_clean} (Follow-up to: {prev_user})"
+
+    # Case 2: Pronouns / short follow-ups ("Is GSTIN needed for that?", "What if it's ₹10,000?")
+    return f"{q_clean} (Context from previous question: {prev_user})"
+
+
+def contextualize_query(
+    query: str,
+    history: list[MemoryMessage],
+    llm: BaseChatModel | None = None,
+) -> tuple[str, bool]:
+    """Rewrite follow-up query using sliding session history if needed.
+
+    Returns (contextualized_query, was_rewritten).
+    """
+    if not needs_contextualization(query, history):
+        return query, False
+
+    if llm is not None:
+        try:
+            history_lines = [f"{m.role.capitalize()}: {m.content}" for m in history]
+            prompt_messages = [
+                SystemMessage(
+                    content=(
+                        "Rewrite the user's latest follow-up question into a concise, "
+                        "standalone corporate finance policy question using the conversation history. "
+                        "Preserve exact rupee amounts and terms. Output only the standalone question."
+                    )
+                ),
+                HumanMessage(
+                    content="History:\n"
+                    + "\n".join(history_lines)
+                    + f"\n\nLatest question: {query}"
+                ),
+            ]
+            result = llm.invoke(prompt_messages)
+            rewritten = redact_pii(str(getattr(result, "content", result)).strip())
+            if rewritten:
+                return rewritten, rewritten.lower() != query.strip().lower()
+        except Exception as exc:
+            logger.warning("LLM contextualization failed, using deterministic rewrite: %s", exc)
+
+    rewritten = _deterministic_contextualize(query, history)
+    return rewritten, rewritten != query

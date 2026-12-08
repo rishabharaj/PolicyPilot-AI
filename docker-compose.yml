@@ -1,0 +1,20 @@
+services:
+  policypilot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: policypilot:latest
+    container_name: policypilot-ai
+    ports:
+      - "8000:8000"
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-gemini}
+      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-gemini}
+      - ALLOW_MOCK_FALLBACK=${ALLOW_MOCK_FALLBACK:-true}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    volumes:
+      - ./data:/app/data
+      - ./eval/results:/app/eval/results
+    restart: unless-stopped

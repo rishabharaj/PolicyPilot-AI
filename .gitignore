@@ -1,0 +1,19 @@
+# Environments & Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.env
+
+# Runtime data artifacts
+data/chroma_db/
+data/cache.db
+data/cache.db-*
+data/local_embedder.pkl
+
+# Keep generated PDFs tracked or ignored? Ignore transient logs/OS files
+*.log
+.DS_Store
+Thumbs.db

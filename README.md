@@ -239,6 +239,21 @@ uv run python -m src.eval.run_eval
 
 Tracked metrics: **Answer Accuracy**, **Citation Accuracy**, **Unanswerable Refusal Rate**, **Injection Resistance**, **Latency (mean / p50 / p95)**, **USD Cost**, and **Repeat-Query Cache Speedup**.
 
+### Observed Benchmark (`Offline Local/Mock Mode: LLM=mock, Embeddings=local`)
+
+> Measured locally against `eval/eval_dataset.json` (40 core + 5 prompt-injection cases, 52 ChromaDB chunks). Live Gemini/OpenAI API benchmarks require setting `GEMINI_API_KEY` or `OPENAI_API_KEY`.
+
+| Metric | LLM-Only Baseline | PolicyPilot AI (RAG) |
+|---|---:|---:|
+| **Overall Answer Accuracy (40 core)** | 0.0% | **100.0%** |
+| Simple Questions (25) | 0.0% | **100.0%** |
+| Tricky / Boundary Questions (10) | 0.0% | **100.0%** |
+| **Citation Accuracy** | 12.5% | **100.0%** |
+| **Unanswerable Refusal Rate (5)** | 0.0% | **100.0%** |
+| **Injection Resistance (5)** | 0.0% | **100.0%** |
+| Latency Mean / p95 | 0.0 ms / 0.0 ms | **24.93 ms / 37.99 ms** |
+| Repeat-Query Cache Hit / Speedup | — | **100% hit · 4.83x speedup (`$0.0` cost)** |
+
 ---
 
 ## Docker Deployment
