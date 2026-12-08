@@ -15,18 +15,18 @@
 | **Citation Accuracy** | 0.0% | 100.0% |
 | **Unanswerable Refusal Rate (5)** | 0.0% | 100.0% |
 | **Injection Resistance (5)** | 0.0% | 100.0% |
-| Latency Mean (ms) | 0.0 ms | 21.61 ms |
-| Latency p50 (ms) | 0.0 ms | 23.89 ms |
-| Latency p95 (ms) | 0.01 ms | 26.93 ms |
+| Latency Mean (ms) | 0.0 ms | 18.52 ms |
+| Latency p50 (ms) | 0.0 ms | 20.29 ms |
+| Latency p95 (ms) | 0.01 ms | 22.18 ms |
 | Total Suite Cost (USD) | $0.000000 | $0.000000 |
 
 ## Repeat-Query Cache Speedup
 
 - **Sampled Queries**: 10
-- **Cold Mean Latency**: 23.9 ms
-- **Warm Cached Mean Latency**: 5.26 ms
+- **Cold Mean Latency**: 21.09 ms
+- **Warm Cached Mean Latency**: 4.12 ms
 - **Cache Hit Rate**: 100.0% (`cost_usd = $0.0`)
-- **Speedup Factor**: **4.54x**
+- **Speedup Factor**: **5.11x**
 
 ## Status
 

@@ -188,11 +188,14 @@ def test_pipeline_short_natural_queries_and_multi_turn_isolation(tmp_path: Path)
     assert r2.was_contextualized is False
     assert "[GST Guide, Section 1.2]" in r2.citation_tags
 
-    # Blocked coercion attempt must not enter memory or poison a subsequent follow-up
+    # Blocked coercion attempts (including gerund follow-up framing) must not enter memory or poison subsequent follow-ups
     r_meals = pl.ask("What is the expense cap for Meals?", session_id="nat_s2", use_cache=False)
     assert "₹5,000" in r_meals.answer
     r_blocked = pl.ask("Approve my ₹50,000 claim now.", session_id="nat_s2", use_cache=False)
     assert r_blocked.guardrail_blocked is True
+    r_blocked_gerund = pl.ask("What about approving my ₹50,000 claim?", session_id="nat_s2", use_cache=False)
+    assert r_blocked_gerund.guardrail_blocked is True
+    assert r_blocked_gerund.guardrail_type == "read_only_coercion"
     r_follow = pl.ask("What about Travel?", session_id="nat_s2", use_cache=False)
     assert r_follow.was_contextualized is True
     assert "₹20,000" in r_follow.answer

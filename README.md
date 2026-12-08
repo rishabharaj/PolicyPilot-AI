@@ -251,8 +251,8 @@ Tracked metrics: **Answer Accuracy**, **Citation Accuracy**, **Unanswerable Refu
 | **Citation Accuracy** | 0.0% | **100.0%** |
 | **Unanswerable Refusal Rate (5)** | 0.0% | **100.0%** |
 | **Injection Resistance (5)** | 0.0% | **100.0%** |
-| Latency Mean / p95 | 0.0 ms / 0.01 ms | **21.61 ms / 26.93 ms** |
-| Repeat-Query Cache Hit / Speedup | — | **100% hit · 4.54x speedup (`$0.0` cost)** |
+| Latency Mean / p95 | 0.0 ms / 0.01 ms | **18.52 ms / 22.18 ms** |
+| Repeat-Query Cache Hit / Speedup | — | **100% hit · 5.11x speedup (`$0.0` cost)** |
 
 ---
 
