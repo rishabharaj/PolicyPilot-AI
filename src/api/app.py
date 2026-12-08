@@ -38,7 +38,11 @@ def _build_pipeline(settings: Settings) -> PolicyPilotPipeline:
         expected_hash = compute_corpus_hash(settings.policies_dir)
         chunk_count = pipeline.get_indexed_chunk_count()
         stale_manifest = not manifest or manifest.get("corpus_hash") != expected_hash
-        if chunk_count == 0 or stale_manifest:
+        missing_local_embedder = (
+            settings.effective_embedding_provider == "local"
+            and not settings.local_embedder_path.exists()
+        )
+        if chunk_count == 0 or stale_manifest or missing_local_embedder:
             logger.info("Chroma collection missing or stale at startup; running policy ingestion.")
             ingest_policies(settings=settings, reset_collection=chunk_count > 0)
             pipeline.reload_vector_store()

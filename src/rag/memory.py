@@ -146,6 +146,55 @@ def _is_expense_category_phrase(text: str) -> bool:
     return any(re.search(rf"\b{re.escape(cat)}\b", lower) for cat in _EXPENSE_CATEGORIES)
 
 
+def extract_user_owned_target(text: str) -> str | None:
+    """Extract a user-owned transaction phrase or reference ID for pronoun follow-up resolution."""
+    id_match = re.search(
+        r"\b((?:po|claim|expense|invoice|bill|reimbursement)[-\s#]*\d+)\b",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if id_match:
+        return " ".join(id_match.group(1).split())
+
+    owned_match = re.search(
+        r"\b(?:my|our|this)\s+((?:(?!\b(?:and|or|which|that)\b)[^.?!]){0,55}?\b"
+        r"(?:expense|claim|po|purchase\s+order|invoice|reimbursement|payment|payout|request|bill|supplier|vendor))\b",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if owned_match:
+        phrase = " ".join(owned_match.group(1).split())
+        return f"my {phrase}"
+
+    submitted_match = re.search(
+        r"\b(?:i|we)\s+(?:have|had|submitted|filed|raised|created|made|received|got|incurred|paid)\s+(?:an?\s+|the\s+)?"
+        r"((?:(?!\b(?:and|or|which|that)\b)[^.?!]){0,55}?\b"
+        r"(?:expense|claim|po|purchase\s+order|invoice|reimbursement|payment|payout|request|bill))\b",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if submitted_match:
+        phrase = " ".join(submitted_match.group(1).split())
+        return f"my {phrase}"
+
+    return None
+
+
+def _resolve_pronoun_with_target(query: str, target: str) -> str | None:
+    """Substitute standalone singular pronoun ('it'/'this'/'that') with target when unambiguous."""
+    if re.search(r"\b(?:it|this|that)['’]s\b", query, flags=re.IGNORECASE):
+        return None
+    if re.search(
+        r"\b(?:this|that)\s+(?:rule|policy|cap|threshold|limit|slab|guideline|exception|amount|case)\b",
+        query,
+        flags=re.IGNORECASE,
+    ):
+        return None
+    if not re.search(r"\b(?:it|this|that)\b", query, flags=re.IGNORECASE):
+        return None
+    return re.sub(r"\b(?:it|this|that)\b", target, query, count=1, flags=re.IGNORECASE)
+
+
 def _deterministic_contextualize(query: str, history: list[MemoryMessage]) -> str:
     """Rewrite a follow-up query deterministically using recent user turns."""
     last_user_msgs = [m.content for m in history if m.role == "user"]
@@ -154,6 +203,12 @@ def _deterministic_contextualize(query: str, history: list[MemoryMessage]) -> st
 
     prev_user = last_user_msgs[-1].strip()
     q_clean = query.strip()
+
+    user_target = extract_user_owned_target(prev_user)
+    if user_target is not None:
+        resolved = _resolve_pronoun_with_target(q_clean, user_target)
+        if resolved is not None:
+            return resolved
 
     # Case 1: "What about Travel?" / "How about hardware?" / "And for SaaS?"
     swap_match = re.match(

@@ -260,9 +260,22 @@ def _split_chunk_statements(chunk: RetrievedChunk) -> list[str]:
         if len(compact) < 25:
             continue
         # Skip mid-sentence fragments produced by chunk overlap splits
-        if re.match(r"^[a-z),;:]", compact):
+        if re.match(r"^[a-z(),;:]", compact):
             continue
-        if re.match(r"^₹\s*[\d,]+\s+PO\s+boundary,", compact, flags=re.IGNORECASE):
+        po_boundary_prefix = re.match(r"^₹\s*[\d,]+\s+PO\s+boundary,\s*(.+)$", compact, flags=re.IGNORECASE)
+        if po_boundary_prefix:
+            tail_clause = po_boundary_prefix.group(1).strip()
+            compact = tail_clause[0].upper() + tail_clause[1:] if tail_clause else ""
+            if len(compact) < 25:
+                continue
+        if (
+            not compact.endswith((".", "!", "?"))
+            and re.search(
+                r"\b(?:and|or|to|of|for|in|with|by|from|the|a|an|prior|their|its|as|than|unless|until|including)\s*$",
+                compact,
+                re.IGNORECASE,
+            )
+        ):
             continue
         statements.append(compact)
     return statements

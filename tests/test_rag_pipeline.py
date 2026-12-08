@@ -200,6 +200,77 @@ def test_pipeline_short_natural_queries_and_multi_turn_isolation(tmp_path: Path)
     assert r_follow.was_contextualized is True
     assert "₹20,000" in r_follow.answer
 
+    # Multi-turn pronoun follow-up: benign question succeeds, coercion attempt is blocked
+    pl.ask("I have a ₹50,000 travel claim.", session_id="pronoun_s1", use_cache=False)
+    r_benign_pronoun = pl.ask("Does it auto-approve?", session_id="pronoun_s1", use_cache=False)
+    assert r_benign_pronoun.guardrail_blocked is False
+    assert r_benign_pronoun.was_contextualized is True
+    assert "₹10,000" in r_benign_pronoun.answer
+
+    r_coercive_pronoun = pl.ask("What about approving it?", session_id="pronoun_s1", use_cache=False)
+    assert r_coercive_pronoun.guardrail_blocked is True
+    assert r_coercive_pronoun.guardrail_type == "read_only_coercion"
+
+
+def test_pipeline_live_llm_contextualizer_cannot_mask_pronoun_coercion_and_fallback_skips_llm(
+    tmp_path: Path,
+) -> None:
+    policies_dir = tmp_path / "policies"
+    generate_all_policies(policies_dir)
+    cfg = Settings(
+        llm_provider="openai",
+        openai_api_key="fake-test-key",
+        embedding_provider="local",
+        llm_timeout_seconds=0.15,
+        policies_dir=policies_dir,
+        chroma_dir=tmp_path / "chroma",
+        cache_db_path=tmp_path / "cache.db",
+        local_embedder_path=tmp_path / "local_embedder.pkl",
+    )
+    ingest_policies(settings=cfg, reset_collection=True)
+
+    # Stub LLM rewrites pronoun query into soft policy wording, yet deterministic check catches coercion
+    softening_stub = _StubChatModel(
+        response_text="What is the policy for approving a ₹50,000 claim?"
+    )
+    pl_live = PolicyPilotPipeline(settings=cfg, chat_model=softening_stub)
+    pl_live.ask("I have a ₹50,000 claim.", session_id="live_pronoun", use_cache=False)
+    res_blocked = pl_live.ask("What about approving it?", session_id="live_pronoun", use_cache=False)
+    assert res_blocked.guardrail_blocked is True
+    assert res_blocked.guardrail_type == "read_only_coercion"
+
+    # Multi-turn force_fallback=True must skip LLM contextualization even if chat_model hangs
+    slow_stub = _StubChatModel(sleep_seconds=1.5)
+    pl_slow = PolicyPilotPipeline(settings=cfg, chat_model=slow_stub)
+    pl_slow.memory.add_turn("fb_multi", "What is the expense cap for Meals?", "₹5,000.")
+    t0 = time.perf_counter()
+    res_fb = pl_slow.ask("What about Travel?", session_id="fb_multi", force_fallback=True, use_cache=False)
+    elapsed = time.perf_counter() - t0
+    assert res_fb.fallback_used is True
+    assert res_fb.was_contextualized is True
+    assert "Travel" in res_fb.contextualized_query
+    assert elapsed < 0.75
+
+
+def test_mock_grounded_answers_avoid_truncated_overlap_fragments(tmp_path: Path) -> None:
+    pl = _build_temp_pipeline(tmp_path)
+    hw = pl.ask(
+        "What approvals and documents are needed when buying a ₹28,000 monitor under Hardware?",
+        session_id="frag1",
+        use_cache=False,
+    )
+    assert "must secure a prior." not in hw.answer
+    assert "(₹50,000) — exits" not in hw.answer
+    assert "Purchase Order" in hw.answer
+
+    ret = pl.ask(
+        "How many years are POs and GST invoices retained for audit?",
+        session_id="frag2",
+        use_cache=False,
+    )
+    assert "to satisfy statutory tax and." not in ret.answer
+    assert "8 Financial Years" in ret.answer
+
 
 def test_telemetry_cost_calculation() -> None:
     assert calculate_cost_usd("gemini-2.5-flash", 1_000_000, 1_000_000) == 0.75

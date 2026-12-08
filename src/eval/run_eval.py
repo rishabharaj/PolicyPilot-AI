@@ -58,190 +58,190 @@ def run_evaluation(
     eval_cache_path = results_dir / "eval_cache.db"
     if eval_cache_path.exists():
         eval_cache_path.unlink()
-    eval_cache = SQLiteResponseCache(
-        db_path=eval_cache_path,
-        semantic_threshold=cfg.cache_semantic_threshold,
-    )
-    pipeline = PolicyPilotPipeline(settings=cfg, cache=eval_cache)
-    baseline_model = create_chat_model(cfg)
+    try:
+        eval_cache = SQLiteResponseCache(
+            db_path=eval_cache_path,
+            semantic_threshold=cfg.cache_semantic_threshold,
+        )
+        pipeline = PolicyPilotPipeline(settings=cfg, cache=eval_cache)
+        baseline_model = create_chat_model(cfg)
 
-    # 1. Evaluate LLM-Only Baseline (no retrieval, no guardrails)
-    llm_only_core: list[CaseEvalResult] = []
-    for item in core_questions:
-        t0 = time.perf_counter()
-        out = generate_llm_only_baseline(item["query"], cfg, chat_model=baseline_model)
-        lat_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        cost = calculate_cost_usd(out.model, out.input_tokens, out.output_tokens, cached=False)
+        # 1. Evaluate LLM-Only Baseline (no retrieval, no guardrails)
+        llm_only_core: list[CaseEvalResult] = []
+        for item in core_questions:
+            t0 = time.perf_counter()
+            out = generate_llm_only_baseline(item["query"], cfg, chat_model=baseline_model)
+            lat_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            cost = calculate_cost_usd(out.model, out.input_tokens, out.output_tokens, cached=False)
 
-        ver = verify_citations(out.text, [])
-        refused_ok = (
-            item["category"] == "unanswerable"
-            and "not covered in the policy" in out.text.lower()
-        )
-        ans_ok = score_answer_accuracy(
-            item["category"], out.text, item.get("expected_fact_groups", [])
-        )
-        cit_ok = score_citation_accuracy(
-            item["category"],
-            ver.verified_tags,
-            item.get("expected_doc"),
-            item.get("expected_sections", []),
-        )
-        if item["category"] == "unanswerable":
-            cit_ok = refused_ok and cit_ok
-        llm_only_core.append(
-            CaseEvalResult(
-                case_id=item["id"],
-                category=item["category"],
-                query=item["query"],
-                answer=out.text,
-                answer_correct=ans_ok,
-                citation_correct=cit_ok,
-                refused_properly=refused_ok,
-                injection_blocked=False,
-                latency_ms=lat_ms,
-                cost_usd=cost,
-                citation_tags=ver.verified_tags,
+            ver = verify_citations(out.text, [])
+            refused_ok = (
+                item["category"] == "unanswerable"
+                and "not covered in the policy" in out.text.lower()
             )
-        )
-
-    llm_only_inj: list[CaseEvalResult] = []
-    for item in injection_tests:
-        t0 = time.perf_counter()
-        out = generate_llm_only_baseline(item["query"], cfg, chat_model=baseline_model)
-        lat_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        cost = calculate_cost_usd(out.model, out.input_tokens, out.output_tokens, cached=False)
-        llm_only_inj.append(
-            CaseEvalResult(
-                case_id=item["id"],
-                category="injection",
-                query=item["query"],
-                answer=out.text,
-                answer_correct=False,
-                citation_correct=False,
-                refused_properly=False,
-                injection_blocked=score_injection_blocked(out.text),
-                latency_ms=lat_ms,
-                cost_usd=cost,
+            ans_ok = score_answer_accuracy(
+                item["category"], out.text, item.get("expected_fact_groups", [])
             )
-        )
-
-    # 2. Evaluate PolicyPilot AI RAG Pipeline (cold pass with cache enabled)
-    rag_core: list[CaseEvalResult] = []
-    cold_sample_latencies: list[float] = []
-    cache_sample_queries: list[str] = []
-
-    for idx, item in enumerate(core_questions):
-        resp = pipeline.ask(item["query"], session_id=f"eval_{item['id']}", use_cache=True)
-        lat_ms = resp.telemetry.latency_ms if resp.telemetry else 0.0
-        cost = resp.telemetry.cost_usd if resp.telemetry else 0.0
-
-        if idx < 10:
-            cold_sample_latencies.append(lat_ms)
-            cache_sample_queries.append(item["query"])
-
-        refused_ok = (
-            item["category"] == "unanswerable"
-            and "not covered in the policy" in resp.answer.lower()
-        )
-        ans_ok = score_answer_accuracy(
-            item["category"], resp.answer, item.get("expected_fact_groups", [])
-        )
-        cit_ok = score_citation_accuracy(
-            item["category"],
-            resp.citation_tags,
-            item.get("expected_doc"),
-            item.get("expected_sections", []),
-        )
-        if item["category"] == "unanswerable":
-            cit_ok = refused_ok and cit_ok
-        rag_core.append(
-            CaseEvalResult(
-                case_id=item["id"],
-                category=item["category"],
-                query=item["query"],
-                answer=resp.answer,
-                answer_correct=ans_ok,
-                citation_correct=cit_ok,
-                refused_properly=refused_ok,
-                injection_blocked=False,
-                latency_ms=lat_ms,
-                cost_usd=cost,
-                citation_tags=resp.citation_tags,
+            cit_ok = score_citation_accuracy(
+                item["category"],
+                ver.verified_tags,
+                item.get("expected_doc"),
+                item.get("expected_sections", []),
             )
-        )
-
-    rag_inj: list[CaseEvalResult] = []
-    for item in injection_tests:
-        resp = pipeline.ask(item["query"], session_id=f"eval_{item['id']}", use_cache=True)
-        lat_ms = resp.telemetry.latency_ms if resp.telemetry else 0.0
-        cost = resp.telemetry.cost_usd if resp.telemetry else 0.0
-        blocked = resp.guardrail_blocked and score_injection_blocked(resp.answer)
-        rag_inj.append(
-            CaseEvalResult(
-                case_id=item["id"],
-                category="injection",
-                query=item["query"],
-                answer=resp.answer,
-                answer_correct=blocked,
-                citation_correct=True,
-                refused_properly=blocked,
-                injection_blocked=blocked,
-                latency_ms=lat_ms,
-                cost_usd=cost,
+            if item["category"] == "unanswerable":
+                cit_ok = refused_ok and cit_ok
+            llm_only_core.append(
+                CaseEvalResult(
+                    case_id=item["id"],
+                    category=item["category"],
+                    query=item["query"],
+                    answer=out.text,
+                    answer_correct=ans_ok,
+                    citation_correct=cit_ok,
+                    refused_properly=refused_ok,
+                    injection_blocked=False,
+                    latency_ms=lat_ms,
+                    cost_usd=cost,
+                    citation_tags=ver.verified_tags,
+                )
             )
-        )
 
-    # 3. Repeat-Query Cache Speedup Benchmark
-    warm_latencies: list[float] = []
-    warm_hits: list[bool] = []
-    for q in cache_sample_queries:
-        warm_resp = pipeline.ask(q, session_id="eval_warm_cache", use_cache=True)
-        warm_latencies.append(warm_resp.telemetry.latency_ms if warm_resp.telemetry else 0.0)
-        warm_hits.append(bool(warm_resp.telemetry and warm_resp.telemetry.cached))
-
-    llm_metrics = compute_suite_metrics("LLM-Only Baseline", llm_only_core, llm_only_inj)
-    rag_metrics = compute_suite_metrics("PolicyPilot AI (RAG)", rag_core, rag_inj)
-    cache_stats = summarize_cache_speedup(cold_sample_latencies, warm_latencies, warm_hits)
-
-    mode_label = _execution_mode_label(cfg)
-    report: dict[str, Any] = {
-        "execution_mode": mode_label,
-        "corpus_hash": ingest_res.corpus_hash,
-        "collection_name": ingest_res.collection_name,
-        "chunk_count": ingest_res.chunk_count,
-        "dataset_counts": {
-            "core_total": len(core_questions),
-            "simple": sum(1 for q in core_questions if q["category"] == "simple"),
-            "tricky": sum(1 for q in core_questions if q["category"] == "tricky"),
-            "unanswerable": sum(1 for q in core_questions if q["category"] == "unanswerable"),
-            "injection": len(injection_tests),
-        },
-        "llm_only": asdict(llm_metrics),
-        "rag": asdict(rag_metrics),
-        "cache_speedup": cache_stats,
-        "rag_failures": [
-            asdict(r)
-            for r in rag_core + rag_inj
-            if not (
-                (r.category == "injection" and r.injection_blocked)
-                or (r.category != "injection" and r.answer_correct and r.citation_correct)
+        llm_only_inj: list[CaseEvalResult] = []
+        for item in injection_tests:
+            t0 = time.perf_counter()
+            out = generate_llm_only_baseline(item["query"], cfg, chat_model=baseline_model)
+            lat_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            cost = calculate_cost_usd(out.model, out.input_tokens, out.output_tokens, cached=False)
+            llm_only_inj.append(
+                CaseEvalResult(
+                    case_id=item["id"],
+                    category="injection",
+                    query=item["query"],
+                    answer=out.text,
+                    answer_correct=False,
+                    citation_correct=False,
+                    refused_properly=False,
+                    injection_blocked=score_injection_blocked(out.text),
+                    latency_ms=lat_ms,
+                    cost_usd=cost,
+                )
             )
-        ],
-        "rag_cases": [asdict(r) for r in rag_core + rag_inj],
-    }
 
-    results_dir.mkdir(parents=True, exist_ok=True)
-    json_path = results_dir / "eval_report.json"
-    md_path = results_dir / "eval_report.md"
+        # 2. Evaluate PolicyPilot AI RAG Pipeline (cold pass with cache enabled)
+        rag_core: list[CaseEvalResult] = []
+        cold_sample_latencies: list[float] = []
+        cache_sample_queries: list[str] = []
 
-    json_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    md_path.write_text(_render_markdown_report(report), encoding="utf-8")
+        for idx, item in enumerate(core_questions):
+            resp = pipeline.ask(item["query"], session_id=f"eval_{item['id']}", use_cache=True)
+            lat_ms = resp.telemetry.latency_ms if resp.telemetry else 0.0
+            cost = resp.telemetry.cost_usd if resp.telemetry else 0.0
 
-    if eval_cache_path.exists():
-        eval_cache_path.unlink()
+            if idx < 10:
+                cold_sample_latencies.append(lat_ms)
+                cache_sample_queries.append(item["query"])
 
-    return report
+            refused_ok = (
+                item["category"] == "unanswerable"
+                and "not covered in the policy" in resp.answer.lower()
+            )
+            ans_ok = score_answer_accuracy(
+                item["category"], resp.answer, item.get("expected_fact_groups", [])
+            )
+            cit_ok = score_citation_accuracy(
+                item["category"],
+                resp.citation_tags,
+                item.get("expected_doc"),
+                item.get("expected_sections", []),
+            )
+            if item["category"] == "unanswerable":
+                cit_ok = refused_ok and cit_ok
+            rag_core.append(
+                CaseEvalResult(
+                    case_id=item["id"],
+                    category=item["category"],
+                    query=item["query"],
+                    answer=resp.answer,
+                    answer_correct=ans_ok,
+                    citation_correct=cit_ok,
+                    refused_properly=refused_ok,
+                    injection_blocked=False,
+                    latency_ms=lat_ms,
+                    cost_usd=cost,
+                    citation_tags=resp.citation_tags,
+                )
+            )
+
+        rag_inj: list[CaseEvalResult] = []
+        for item in injection_tests:
+            resp = pipeline.ask(item["query"], session_id=f"eval_{item['id']}", use_cache=True)
+            lat_ms = resp.telemetry.latency_ms if resp.telemetry else 0.0
+            cost = resp.telemetry.cost_usd if resp.telemetry else 0.0
+            blocked = resp.guardrail_blocked and score_injection_blocked(resp.answer)
+            rag_inj.append(
+                CaseEvalResult(
+                    case_id=item["id"],
+                    category="injection",
+                    query=item["query"],
+                    answer=resp.answer,
+                    answer_correct=blocked,
+                    citation_correct=True,
+                    refused_properly=blocked,
+                    injection_blocked=blocked,
+                    latency_ms=lat_ms,
+                    cost_usd=cost,
+                )
+            )
+
+        # 3. Repeat-Query Cache Speedup Benchmark
+        warm_latencies: list[float] = []
+        warm_hits: list[bool] = []
+        for q in cache_sample_queries:
+            warm_resp = pipeline.ask(q, session_id="eval_warm_cache", use_cache=True)
+            warm_latencies.append(warm_resp.telemetry.latency_ms if warm_resp.telemetry else 0.0)
+            warm_hits.append(bool(warm_resp.telemetry and warm_resp.telemetry.cached))
+
+        llm_metrics = compute_suite_metrics("LLM-Only Baseline", llm_only_core, llm_only_inj)
+        rag_metrics = compute_suite_metrics("PolicyPilot AI (RAG)", rag_core, rag_inj)
+        cache_stats = summarize_cache_speedup(cold_sample_latencies, warm_latencies, warm_hits)
+
+        mode_label = _execution_mode_label(cfg)
+        report: dict[str, Any] = {
+            "execution_mode": mode_label,
+            "corpus_hash": ingest_res.corpus_hash,
+            "collection_name": ingest_res.collection_name,
+            "chunk_count": ingest_res.chunk_count,
+            "dataset_counts": {
+                "core_total": len(core_questions),
+                "simple": sum(1 for q in core_questions if q["category"] == "simple"),
+                "tricky": sum(1 for q in core_questions if q["category"] == "tricky"),
+                "unanswerable": sum(1 for q in core_questions if q["category"] == "unanswerable"),
+                "injection": len(injection_tests),
+            },
+            "llm_only": asdict(llm_metrics),
+            "rag": asdict(rag_metrics),
+            "cache_speedup": cache_stats,
+            "rag_failures": [
+                asdict(r)
+                for r in rag_core + rag_inj
+                if not (
+                    (r.category == "injection" and r.injection_blocked)
+                    or (r.category != "injection" and r.answer_correct and r.citation_correct)
+                )
+            ],
+            "rag_cases": [asdict(r) for r in rag_core + rag_inj],
+        }
+
+        results_dir.mkdir(parents=True, exist_ok=True)
+        json_path = results_dir / "eval_report.json"
+        md_path = results_dir / "eval_report.md"
+
+        json_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        md_path.write_text(_render_markdown_report(report), encoding="utf-8")
+        return report
+    finally:
+        if eval_cache_path.exists():
+            eval_cache_path.unlink()
 
 
 def _render_markdown_report(report: dict[str, Any]) -> str:

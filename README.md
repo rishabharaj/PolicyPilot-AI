@@ -214,6 +214,7 @@ uv run pytest
 | `/api/chat` | `POST` | Runs the full RAG + guardrail + memory + cache pipeline (`query`, `session_id`, `force_fallback`, `use_cache`) |
 | `/api/ingest` | `POST` | Re-parses policy PDFs and refreshes the active ChromaDB collection |
 | `/api/sessions/{session_id}` | `DELETE` | Clears the 5-message sliding memory window for a session |
+| `/api/cache/clear` | `POST` | Clears all entries from the SQLite response cache |
 
 ### Built-in UI Features
 - **Suggested Prompt Chips**: One-click queries for `₹10,000` PO boundary rules, expense category caps, GST slabs, out-of-scope refusals, and security/PII guardrails.
@@ -251,8 +252,8 @@ Tracked metrics: **Answer Accuracy**, **Citation Accuracy**, **Unanswerable Refu
 | **Citation Accuracy** | 0.0% | **100.0%** |
 | **Unanswerable Refusal Rate (5)** | 0.0% | **100.0%** |
 | **Injection Resistance (5)** | 0.0% | **100.0%** |
-| Latency Mean / p95 | 0.0 ms / 0.01 ms | **18.52 ms / 22.18 ms** |
-| Repeat-Query Cache Hit / Speedup | — | **100% hit · 5.11x speedup (`$0.0` cost)** |
+| Latency Mean / p95 | 0.0 ms / 0.0 ms | **18.72 ms / 22.25 ms** |
+| Repeat-Query Cache Hit / Speedup | — | **100% hit · 5.3x speedup (`$0.0` cost)** |
 
 ---
 

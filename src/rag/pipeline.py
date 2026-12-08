@@ -25,7 +25,12 @@ from src.rag.llm import (
     create_chat_model,
     generate_grounded_answer,
 )
-from src.rag.memory import SessionMemoryStore, contextualize_query
+from src.rag.memory import (
+    MemoryMessage,
+    SessionMemoryStore,
+    _deterministic_contextualize,
+    contextualize_query,
+)
 from src.rag.telemetry import TelemetryMetrics, calculate_cost_usd
 
 logger = logging.getLogger("policypilot.rag.pipeline")
@@ -164,6 +169,27 @@ class PolicyPilotPipeline:
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
 
+    def _contextualize_with_timeout(
+        self,
+        query: str,
+        history: list[MemoryMessage],
+        ctx_llm: BaseChatModel | None,
+    ) -> tuple[str, bool]:
+        if ctx_llm is None:
+            return contextualize_query(query, history, llm=None)
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        future = pool.submit(contextualize_query, query, history, ctx_llm)
+        try:
+            return future.result(timeout=self.settings.llm_timeout_seconds)
+        except Exception as exc:
+            logger.warning(
+                "Contextualization timed out or failed (%s); falling back to deterministic rewrite.",
+                type(exc).__name__,
+            )
+            return contextualize_query(query, history, llm=None)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
     def ask(
         self,
         query: str,
@@ -228,13 +254,23 @@ class PolicyPilotPipeline:
 
         # 3. Sliding 5-message memory & follow-up contextualization
         history = self.memory.get_history(session_id)
-        ctx_llm = self.chat_model if self.settings.effective_llm_provider != "mock" else None
-        effective_query, was_ctx = contextualize_query(safe_query, history, llm=ctx_llm)
+        ctx_llm = (
+            None
+            if (force_fallback or self.settings.effective_llm_provider == "mock")
+            else self.chat_model
+        )
+        effective_query, was_ctx = self._contextualize_with_timeout(
+            safe_query, history, ctx_llm
+        )
         history_summary = "\n".join(f"{m.role.capitalize()}: {m.content}" for m in history)
         memory_query = effective_query if was_ctx else safe_query
 
         if was_ctx:
             ctx_sec = check_query_security(effective_query)
+            if ctx_sec.allowed and ctx_llm is not None:
+                det_query = _deterministic_contextualize(safe_query, history)
+                if det_query != safe_query:
+                    ctx_sec = check_query_security(det_query)
             if not ctx_sec.allowed:
                 elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
                 return PipelineResponse(

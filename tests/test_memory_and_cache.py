@@ -51,6 +51,27 @@ def test_followup_contextualization() -> None:
     assert "GSTIN above ₹10,000" in demo_rewritten
     assert "auto-approve" not in demo_rewritten
 
+    # Pronoun follow-up targeting a user-owned transaction resolves cleanly
+    mem_owned = SessionMemoryStore(max_messages=5)
+    mem_owned.add_turn("owned", "I have a ₹50,000 travel claim.", "Noted.")
+    benign_pronoun, bp_changed = contextualize_query(
+        "Does it auto-approve?", mem_owned.get_history("owned")
+    )
+    assert bp_changed is True
+    assert benign_pronoun == "Does my ₹50,000 travel claim auto-approve?"
+
+    coercive_pronoun, cp_changed = contextualize_query(
+        "What about approving it?", mem_owned.get_history("owned")
+    )
+    assert cp_changed is True
+    assert coercive_pronoun == "What about approving my ₹50,000 travel claim?"
+
+    # Contractions like "it's" and noun phrases like "that rule" must not be mangled
+    mem_po = SessionMemoryStore(max_messages=5)
+    mem_po.add_turn("po", "Is a PO required for my ₹10,000 claim?", "No.")
+    keep_contraction, _ = contextualize_query("What if it's ₹10,001?", mem_po.get_history("po"))
+    assert "my ₹10,000 claim's" not in keep_contraction
+
 
 def test_sqlite_cache_exact_semantic_and_corpus_invalidation(tmp_path: Path) -> None:
     db_path = tmp_path / "cache.db"

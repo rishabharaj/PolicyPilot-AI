@@ -136,3 +136,28 @@ def test_startup_reingests_when_corpus_hash_changes(tmp_path: Path) -> None:
         data = health_res.json()
         assert data["corpus_hash"] != first_res.corpus_hash
         assert data["indexed_chunks"] >= 30
+
+
+def test_startup_reingests_when_local_embedder_pickle_missing(tmp_path: Path) -> None:
+    policies_dir = tmp_path / "policies"
+    generate_all_policies(policies_dir)
+    cfg = Settings(
+        llm_provider="mock",
+        embedding_provider="local",
+        policies_dir=policies_dir,
+        chroma_dir=tmp_path / "chroma",
+        cache_db_path=tmp_path / "cache.db",
+        local_embedder_path=tmp_path / "local_embedder.pkl",
+    )
+    ingest_policies(settings=cfg, reset_collection=True)
+    cfg.local_embedder_path.unlink()
+
+    app = create_app(settings=cfg)
+    with TestClient(app) as client:
+        chat_res = client.post(
+            "/api/chat",
+            json={"query": "When is a Purchase Order mandatory?", "session_id": "recover"},
+        )
+        assert chat_res.status_code == 200
+        assert cfg.local_embedder_path.exists()
+        assert "₹10,000" in chat_res.json()["answer"]
