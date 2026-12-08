@@ -6,6 +6,6 @@
 - **Active Decisions**:
   - Brand identity: **PolicyPilot AI** across all code, UI, docs, and tests (verified zero occurrences of legacy brand name).
   - Default runtime fallback: Local/Mock mode (`LLM_PROVIDER=mock`, `EMBEDDING_PROVIDER=local`) runs cleanly offline without API keys; Gemini (`gemini-2.5-flash`, `gemini-embedding-001`) and OpenAI (`gpt-4o-mini`, `text-embedding-3-small`) configured via environment variables.
-  - Chunking parameters: `chunk_size=900`, `chunk_overlap=150` across 52 indexed chunks from three 6-page SpendFlow AI policy PDFs.
+  - Chunking parameters: `chunk_size=900`, `chunk_overlap=150` across 53 indexed chunks from three 6-page SpendFlow AI policy PDFs.
   - Chroma collection isolation: `policypilot_policies_gemini`, `policypilot_policies_openai`, `policypilot_policies_local` (`hnsw:space=cosine`).
   - Verification status: `ruff check`, `pyright` (0 errors, 0 warnings), `pytest` (36/36 passed), live Uvicorn HTTP check, and 40+5 evaluation harness (`eval/results/eval_report.md`) verified under Offline Local/Mock Mode.

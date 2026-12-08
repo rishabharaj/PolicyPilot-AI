@@ -32,6 +32,25 @@ def test_followup_contextualization() -> None:
     assert "Travel" in rewritten
     assert "Meals" not in rewritten
 
+    # Short standalone questions with explicit policy subject must NOT be hijacked
+    standalone, s_changed = contextualize_query("When is GSTIN needed?", mem.get_history("s1"))
+    assert s_changed is False
+    assert standalone == "When is GSTIN needed?"
+
+    # Cross-topic demo follow-up should rewrite cleanly without mangling prior auto-approve phrasing
+    mem_demo = SessionMemoryStore(max_messages=5)
+    mem_demo.add_turn(
+        "demo",
+        "What are all the expense category caps and the global auto-approve cap?",
+        "Meals ₹5,000...",
+    )
+    demo_rewritten, demo_changed = contextualize_query(
+        "What about GSTIN above ₹10,000?", mem_demo.get_history("demo")
+    )
+    assert demo_changed is True
+    assert "GSTIN above ₹10,000" in demo_rewritten
+    assert "auto-approve" not in demo_rewritten
+
 
 def test_sqlite_cache_exact_semantic_and_corpus_invalidation(tmp_path: Path) -> None:
     db_path = tmp_path / "cache.db"
@@ -60,6 +79,38 @@ def test_sqlite_cache_exact_semantic_and_corpus_invalidation(tmp_path: Path) -> 
     assert sem_hit.hit is True
     assert sem_hit.match_type == "semantic"
     assert sem_hit.similarity >= 0.96
+
+    # Numeric threshold mismatch must NOT collide even with identical embeddings
+    cache.set(
+        query="Is a PO required for ₹10,000?",
+        corpus_hash="hash_v1",
+        provider="mock:local",
+        payload={"answer": "No PO required at exact ₹10,000.", "citations": [], "citation_tags": []},
+        query_embedding=vec_a,
+    )
+    num_miss = cache.get(
+        "Is a PO required for ₹12,000?",
+        "hash_v1",
+        "mock:local",
+        query_embedding=vec_a,
+    )
+    assert num_miss.hit is False
+
+    # Subject category mismatch must NOT collide even with identical embeddings
+    cache.set(
+        query="What is the expense cap for Meals?",
+        corpus_hash="hash_v1",
+        provider="mock:local",
+        payload={"answer": "Meals cap is ₹5,000.", "citations": [], "citation_tags": []},
+        query_embedding=vec_a,
+    )
+    cat_miss = cache.get(
+        "What is the expense cap for Travel?",
+        "hash_v1",
+        "mock:local",
+        query_embedding=vec_a,
+    )
+    assert cat_miss.hit is False
 
     # Below threshold miss
     vec_far = [0.5, 0.866, 0.0]  # cosine = 0.50

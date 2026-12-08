@@ -9,7 +9,9 @@ from src.guardrails.pii import redact_pii
 
 
 class PIIRedactingLogFilter(logging.Filter):
-    """Logging filter that redacts PAN and Aadhaar PII from log messages and args."""
+    """Logging filter that redacts PAN and Aadhaar PII from log messages, args, and tracebacks."""
+
+    _exc_formatter = logging.Formatter()
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.msg, str):
@@ -26,12 +28,25 @@ class PIIRedactingLogFilter(logging.Filter):
                 record.args = tuple(self._sanitize_arg(arg) for arg in record.args)
             else:
                 record.args = self._sanitize_arg(record.args)
+
+        if record.exc_info:
+            formatted_exc = self._exc_formatter.formatException(record.exc_info)
+            record.exc_text = redact_pii(formatted_exc)
+            record.exc_info = None
+        elif record.exc_text:
+            record.exc_text = redact_pii(record.exc_text)
+
+        if record.stack_info:
+            record.stack_info = redact_pii(record.stack_info)
+
         return True
 
     @staticmethod
     def _sanitize_arg(value: Any) -> Any:
         if isinstance(value, str):
             return redact_pii(value)
+        if value is None or isinstance(value, (int, float, bool)):
+            return value
         if isinstance(value, (list, tuple)):
             sanitized = [PIIRedactingLogFilter._sanitize_arg(v) for v in value]
             return tuple(sanitized) if isinstance(value, tuple) else sanitized
@@ -39,7 +54,7 @@ class PIIRedactingLogFilter(logging.Filter):
             return {
                 k: PIIRedactingLogFilter._sanitize_arg(v) for k, v in value.items()
             }
-        return value
+        return redact_pii(str(value))
 
 
 def configure_logging(level: str = "INFO") -> logging.Logger:

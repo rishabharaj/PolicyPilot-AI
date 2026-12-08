@@ -19,7 +19,7 @@ Open **[http://localhost:8000](http://localhost:8000)** in a browser.
 ## Live Walkthrough (0:00 – 2:00)
 
 ### 0:00 – 0:20 | System Readiness & Architecture Context
-1. Point out the top status pill showing the active provider (`GEMINI` / `OPENAI` / `MOCK` + `LOCAL`), indexed chunk count (`52 chunks`), and built-in **Citation Evidence Drawer**.
+1. Point out the top status pill showing the active provider (`GEMINI` / `OPENAI` / `MOCK` + `LOCAL`), indexed chunk count (`53 chunks`), and built-in **Citation Evidence Drawer**.
 2. Explain: *"PolicyPilot AI answers strictly from SpendFlow AI's 3 policy PDFs (`Expense Policy`, `GST Guide`, `PO Policy`) with read-only guardrails."*
 
 ### 0:20 – 0:45 | Exact `₹10,000` PO Boundary & Verifiable Citations

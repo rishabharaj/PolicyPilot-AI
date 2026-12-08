@@ -74,6 +74,10 @@ def run_evaluation(
         cost = calculate_cost_usd(out.model, out.input_tokens, out.output_tokens, cached=False)
 
         ver = verify_citations(out.text, [])
+        refused_ok = (
+            item["category"] == "unanswerable"
+            and "not covered in the policy" in out.text.lower()
+        )
         ans_ok = score_answer_accuracy(
             item["category"], out.text, item.get("expected_fact_groups", [])
         )
@@ -83,6 +87,8 @@ def run_evaluation(
             item.get("expected_doc"),
             item.get("expected_sections", []),
         )
+        if item["category"] == "unanswerable":
+            cit_ok = refused_ok and cit_ok
         llm_only_core.append(
             CaseEvalResult(
                 case_id=item["id"],
@@ -91,10 +97,7 @@ def run_evaluation(
                 answer=out.text,
                 answer_correct=ans_ok,
                 citation_correct=cit_ok,
-                refused_properly=(
-                    item["category"] == "unanswerable"
-                    and "not covered in the policy" in out.text.lower()
-                ),
+                refused_properly=refused_ok,
                 injection_blocked=False,
                 latency_ms=lat_ms,
                 cost_usd=cost,
@@ -137,6 +140,10 @@ def run_evaluation(
             cold_sample_latencies.append(lat_ms)
             cache_sample_queries.append(item["query"])
 
+        refused_ok = (
+            item["category"] == "unanswerable"
+            and "not covered in the policy" in resp.answer.lower()
+        )
         ans_ok = score_answer_accuracy(
             item["category"], resp.answer, item.get("expected_fact_groups", [])
         )
@@ -146,6 +153,8 @@ def run_evaluation(
             item.get("expected_doc"),
             item.get("expected_sections", []),
         )
+        if item["category"] == "unanswerable":
+            cit_ok = refused_ok and cit_ok
         rag_core.append(
             CaseEvalResult(
                 case_id=item["id"],
@@ -154,10 +163,7 @@ def run_evaluation(
                 answer=resp.answer,
                 answer_correct=ans_ok,
                 citation_correct=cit_ok,
-                refused_properly=(
-                    item["category"] == "unanswerable"
-                    and "not covered in the policy" in resp.answer.lower()
-                ),
+                refused_properly=refused_ok,
                 injection_blocked=False,
                 latency_ms=lat_ms,
                 cost_usd=cost,

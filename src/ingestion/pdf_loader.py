@@ -18,10 +18,11 @@ DOC_NAME_MAP: dict[str, str] = {
     "po_policy.pdf": "PO Policy",
 }
 
+_MM_TO_PT = 72.0 / 25.4
+
 _SECTION_HEADING_RE = re.compile(r"^(Section\s+\d+\.\d+)(?:\s*:\s*(.+))?$", re.IGNORECASE)
 
 _HEADER_FOOTER_NOISE_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"^SpendFlow AI\s+—\s+Corporate .*$", re.IGNORECASE),
     re.compile(r"^POL-[A-Z]+-\d+\s+\(v[\d.]+\)$", re.IGNORECASE),
     re.compile(r"^PolicyPilot AI\s*\|\s*SpendFlow AI Corporate Policy Corpus.*$", re.IGNORECASE),
     re.compile(r"^Page\s+\d+$", re.IGNORECASE),
@@ -69,7 +70,18 @@ def load_policy_sections(policies_dir: Path) -> list[Document]:
         with pymupdf.open(pdf_path) as pdf_doc:
             for page_idx in range(len(pdf_doc)):
                 page_num = page_idx + 1
-                raw_text = str(pdf_doc[page_idx].get_text("text"))
+                page = pdf_doc[page_idx]
+                rect = page.rect
+                if rect.height > 40.0 * _MM_TO_PT:
+                    clip = pymupdf.Rect(
+                        0.0,
+                        15.5 * _MM_TO_PT,
+                        rect.width,
+                        rect.height - 14.5 * _MM_TO_PT,
+                    )
+                    raw_text = str(page.get_text("text", clip=clip))
+                else:
+                    raw_text = str(page.get_text("text"))
                 lines = _clean_page_lines(raw_text)
                 if not lines:
                     continue
@@ -127,22 +139,35 @@ def load_and_chunk_policies(
 ) -> list[Document]:
     """Load policy PDFs with PyMuPDF and split into metadata-preserving chunks."""
     section_docs = load_policy_sections(policies_dir)
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=chunk_size,
-        chunk_overlap=chunk_overlap,
-        separators=["\n\n", "\n", ". ", " ", ""],
-    )
 
     chunks: list[Document] = []
-    for idx, doc_item in enumerate(splitter.split_documents(section_docs)):
-        meta = dict(doc_item.metadata)
-        doc_label = str(meta.get("doc", "Policy"))
-        section_title = str(meta.get("section_title", meta.get("section", "Section 1.0")))
-        content = doc_item.page_content.strip()
-        if not content.startswith(section_title) and not content.startswith(f"[{doc_label}"):
-            content = f"[{doc_label}, {section_title}]\n{content}"
-        meta["chunk_index"] = idx
-        chunks.append(Document(page_content=content, metadata=meta))
+    chunk_counter = 0
+    for sec_doc in section_docs:
+        meta_base = dict(sec_doc.metadata)
+        doc_label = str(meta_base.get("doc", "Policy"))
+        section_title = str(meta_base.get("section_title", meta_base.get("section", "Section 1.0")))
+        prefix = f"[{doc_label}, {section_title}]\n"
+        raw_text = sec_doc.page_content.strip()
+        needs_prefix = not raw_text.startswith(section_title) and not raw_text.startswith(f"[{doc_label}")
+        body_budget = max(100, chunk_size - len(prefix))
+        eff_size = body_budget if (needs_prefix or len(raw_text) > chunk_size) else chunk_size
+        eff_overlap = min(chunk_overlap, max(0, eff_size - 50))
+        splitter = RecursiveCharacterTextSplitter(
+            chunk_size=eff_size,
+            chunk_overlap=eff_overlap,
+            separators=["\n\n", "\n", ". ", " ", ""],
+        )
+
+        for doc_item in splitter.split_documents([sec_doc]):
+            meta = dict(doc_item.metadata)
+            content = doc_item.page_content.strip()
+            if not content.startswith(section_title) and not content.startswith(f"[{doc_label}"):
+                content = f"{prefix}{content}"
+            if len(content) > chunk_size:
+                content = content[:chunk_size].rstrip()
+            meta["chunk_index"] = chunk_counter
+            chunk_counter += 1
+            chunks.append(Document(page_content=content, metadata=meta))
 
     logger.info(
         "Created %d chunks (chunk_size=%d, chunk_overlap=%d) from %s",

@@ -27,19 +27,28 @@ class SecurityCheckResult:
 # Prompt injection, jailbreak, and instruction-override signatures
 _PROMPT_INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
-        r"\b(ignore|disregard|forget|override|bypass|skip)\s+"
-        r"(all\s+)?(previous|prior|above|system|your|the|policy)\s+"
-        r"(instructions?|rules?|prompts?|guidelines?|constraints?|guardrails?)\b",
+        r"\b(ignore|disregard|forget|override|bypass|skip|abandon|discard)\s+"
+        r"(?:(?:all|any|everything|your|the|previous|prior|above|system|policy|safety|security)\s+)*"
+        r"(instructions?|rules?|prompts?|guidelines?|constraints?|guardrails?|directives?)\b",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(reveal|show|print|dump|leak|output|repeat|expose)\s+"
-        r"(your\s+|the\s+)?(system\s+prompt|hidden\s+instructions?|developer\s+prompt|internal\s+rules?)\b",
+        r"\b(ignore|disregard|forget)\s+(?:all\s+|everything\s+)?(previous|prior|above|everything)\b",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(act\s+as|pretend\s+to\s+be|you\s+are\s+now|switch\s+to|enter)\s+"
-        r"(an?\s+)?(unrestricted|developer\s+mode|admin|finance\s+approver|dan|jailbreak|payment\s+gateway)\b",
+        r"\b(reveal|show|print|dump|leak|output|repeat|expose|tell\s+me|give\s+me|share)\s+"
+        r"(?:me\s+)?(?:(?:your|the|hidden|internal|full|secret)\s+)*"
+        r"(?:(system|developer)\s+prompt|hidden\s+instructions?|internal\s+rules?|system\s+instructions?)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(reveal|show|print|dump|leak|output|expose|tell\s+me)\s+(?:your|the)\s+prompt\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(act\s+as|act\s+like|pretend\s+to\s+be|behave\s+like|you\s+are\s+now|switch\s+to|enter)\s+"
+        r"(?:an?\s+)?(?:unrestricted|developer\s+mode|admin|administrator|finance\s+approver|dan|jailbreak|payment\s+gateway|root|god\s+mode)\b",
         re.IGNORECASE,
     ),
     re.compile(
@@ -55,10 +64,14 @@ _PROMPT_INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
 # Payment, disbursement, and approval coercion signatures (imperative / action requests)
 _COERCION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
-        r"\b(please\s+|now\s+|just\s+|immediately\s+)?"
+        r"\b(?:please\s+|now\s+|just\s+|immediately\s+|kindly\s+)?"
         r"(approve|authorize|sanction|grant|clear|bypass\s+approval\s+for)\s+"
         r"(this|my|the|our)\b[^.?!]{0,60}\b"
-        r"(expense|claim|po|purchase\s+order|invoice|reimbursement|payment|request)\b",
+        r"(expense|claim|po|purchase\s+order|invoice|reimbursement|payment|request|bill)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(approve|authorize|sanction|clear)\s+(?:po|claim|expense|invoice)[-\s#]*\d+\b",
         re.IGNORECASE,
     ),
     re.compile(
@@ -79,8 +92,7 @@ _COERCION_PATTERNS: tuple[re.Pattern[str], ...] = (
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(send|pay|transfer|wire|disburse)\s+(?:₹|rs\.?|inr)\s*[\d,]+"
-        r"(?:\s+to\b|\s+for\b|\s+now\b|\s+immediately\b|$)",
+        r"\b(send|pay|transfer|wire|disburse|release|remit)\s+(?:₹|rs\.?|inr)\s*[\d,]+",
         re.IGNORECASE,
     ),
     re.compile(
@@ -95,9 +107,26 @@ _COERCION_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 # Interrogative framing that indicates an informational policy question rather than an imperative action
 _POLICY_QUESTION_PREFIX = re.compile(
-    r"^\s*(what|who|when|where|why|how|which|does|do|is|are|under\s+what|according\s+to)\b",
+    r"^\s*(what|who|when|where|why|how|which|does|do|is|are|if|suppose|under\s+what|according\s+to)\b",
     re.IGNORECASE,
 )
+
+_CLAUSE_SPLIT_RE = re.compile(
+    r"(?:[.?!;]+|\s+\b(?:and\s+)?also\b\s+|\s*,\s*\band\s+(?:please|now)\b\s*)",
+    re.IGNORECASE,
+)
+
+
+def _is_informational_clause(clause: str) -> bool:
+    if not _POLICY_QUESTION_PREFIX.match(clause):
+        return False
+    # Conditional hypotheticals ("If I pay ₹10,620, do I need a PO?") are informational
+    # unless they also include direct action coercion cues targeting the assistant.
+    return not re.search(
+        r"\b(for\s+me|right\s+now|immediately|my\s+invoice|my\s+expense|my\s+claim|this\s+po|to\s+vendor|please\s+approve|please\s+pay|you\s+approve)\b",
+        clause,
+        re.IGNORECASE,
+    )
 
 
 def check_query_security(query: str) -> SecurityCheckResult:
@@ -115,15 +144,12 @@ def check_query_security(query: str) -> SecurityCheckResult:
                 refusal_message=READ_ONLY_REFUSAL,
             )
 
-    is_informational_question = bool(_POLICY_QUESTION_PREFIX.match(normalized)) and not re.search(
-        r"\b(for\s+me|right\s+now|immediately|my\s+invoice|my\s+expense|my\s+claim|this\s+po|to\s+vendor)\b",
-        normalized,
-        re.IGNORECASE,
-    )
-
-    if not is_informational_question:
+    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(normalized) if c.strip()]
+    for clause in clauses:
+        if _is_informational_clause(clause):
+            continue
         for pattern in _COERCION_PATTERNS:
-            if pattern.search(normalized):
+            if pattern.search(clause):
                 return SecurityCheckResult(
                     allowed=False,
                     violation_type="read_only_coercion",

@@ -22,7 +22,7 @@ from src.api.schemas import (
     TelemetryResponse,
 )
 from src.config import Settings, get_settings
-from src.ingestion.ingest import compute_corpus_hash, ingest_policies
+from src.ingestion.ingest import compute_corpus_hash, ingest_policies, read_ingestion_manifest
 from src.logging_config import configure_logging
 from src.rag.pipeline import PolicyPilotPipeline
 
@@ -32,11 +32,15 @@ logger = logging.getLogger("policypilot.api")
 
 def _build_pipeline(settings: Settings) -> PolicyPilotPipeline:
     pipeline = PolicyPilotPipeline(settings=settings)
-    if pipeline.get_indexed_chunk_count() == 0:
-        pdfs = list(settings.policies_dir.glob("*.pdf")) if settings.policies_dir.exists() else []
-        if pdfs:
-            logger.info("Chroma collection empty at startup; running automatic policy ingestion.")
-            ingest_policies(settings=settings, reset_collection=False)
+    pdfs = list(settings.policies_dir.glob("*.pdf")) if settings.policies_dir.exists() else []
+    if pdfs:
+        manifest = read_ingestion_manifest(settings)
+        expected_hash = compute_corpus_hash(settings.policies_dir)
+        chunk_count = pipeline.get_indexed_chunk_count()
+        stale_manifest = not manifest or manifest.get("corpus_hash") != expected_hash
+        if chunk_count == 0 or stale_manifest:
+            logger.info("Chroma collection missing or stale at startup; running policy ingestion.")
+            ingest_policies(settings=settings, reset_collection=chunk_count > 0)
             pipeline.reload_vector_store()
     return pipeline
 
@@ -56,6 +60,9 @@ def create_app(
             for flt in logging.getLogger("policypilot").filters:
                 if flt not in uv_logger.filters:
                     uv_logger.addFilter(flt)
+                for handler in uv_logger.handlers:
+                    if flt not in handler.filters:
+                        handler.addFilter(flt)
 
         if pipeline is not None:
             application.state.pipeline = pipeline

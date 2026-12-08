@@ -43,7 +43,10 @@ def test_generate_policies_page_counts_and_thresholds(tmp_path: Path) -> None:
         assert str(chunk.metadata["section"]).startswith("Section ")
         assert int(chunk.metadata["page"]) >= 1
         assert str(chunk.metadata["source_file"]).endswith(".pdf")
-        assert len(chunk.page_content) <= 1050
+        assert len(chunk.page_content) <= 900
+
+    # Verify Page 1 document titles are preserved intact (not truncated to orphaned "Policy")
+    assert "Corporate Expense & Reimbursement" in chunks[0].page_content
 
 
 def test_ingest_policies_and_corpus_hash_change(tmp_path: Path) -> None:

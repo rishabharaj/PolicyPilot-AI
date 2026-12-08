@@ -150,16 +150,19 @@ class PolicyPilotPipeline:
         history_summary: str,
     ):
         timeout = self.settings.llm_timeout_seconds
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(
-                generate_grounded_answer,
-                query,
-                chunks,
-                self.settings,
-                history_summary,
-                self.chat_model,
-            )
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        future = pool.submit(
+            generate_grounded_answer,
+            query,
+            chunks,
+            self.settings,
+            history_summary,
+            self.chat_model,
+        )
+        try:
             return future.result(timeout=timeout)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
     def ask(
         self,
@@ -202,7 +205,6 @@ class PolicyPilotPipeline:
         sec_check = check_query_security(safe_query)
         if not sec_check.allowed:
             elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
-            self.memory.add_turn(session_id, safe_query, sec_check.refusal_message)
             return PipelineResponse(
                 answer=sec_check.refusal_message,
                 session_id=session_id,
@@ -229,6 +231,33 @@ class PolicyPilotPipeline:
         ctx_llm = self.chat_model if self.settings.effective_llm_provider != "mock" else None
         effective_query, was_ctx = contextualize_query(safe_query, history, llm=ctx_llm)
         history_summary = "\n".join(f"{m.role.capitalize()}: {m.content}" for m in history)
+        memory_query = effective_query if was_ctx else safe_query
+
+        if was_ctx:
+            ctx_sec = check_query_security(effective_query)
+            if not ctx_sec.allowed:
+                elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+                return PipelineResponse(
+                    answer=ctx_sec.refusal_message,
+                    session_id=session_id,
+                    redacted_query=safe_query,
+                    contextualized_query=effective_query,
+                    was_contextualized=True,
+                    pii_redacted_count=pii_result.total_redacted,
+                    gstin_preserved_count=pii_result.gstin_preserved_count,
+                    guardrail_blocked=True,
+                    guardrail_type=ctx_sec.violation_type,
+                    corpus_hash=corpus_hash,
+                    telemetry=TelemetryMetrics(
+                        latency_ms=elapsed_ms,
+                        input_tokens=0,
+                        output_tokens=0,
+                        total_tokens=0,
+                        cost_usd=0.0,
+                        provider="guardrail",
+                        model="guardrail",
+                    ),
+                )
 
         # Compute query embedding once (used for semantic cache check & storage)
         query_embedding: list[float] | None = None
@@ -253,7 +282,7 @@ class PolicyPilotPipeline:
                 payload = cache_hit.payload
                 cached_chunks = [RetrievedChunk(**c) for c in payload.get("citations", [])]
                 cached_answer = redact_pii_with_stats(str(payload.get("answer", ""))).text
-                self.memory.add_turn(session_id, safe_query, cached_answer)
+                self.memory.add_turn(session_id, memory_query, cached_answer)
                 elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
                 return PipelineResponse(
                     answer=cached_answer,
@@ -283,7 +312,7 @@ class PolicyPilotPipeline:
         # 5. Top-5 retrieval with distance threshold filtering
         retrieved_chunks = self.retrieve(effective_query)
         if not retrieved_chunks:
-            self.memory.add_turn(session_id, safe_query, NOT_COVERED_RESPONSE)
+            self.memory.add_turn(session_id, memory_query, NOT_COVERED_RESPONSE)
             elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
             return PipelineResponse(
                 answer=NOT_COVERED_RESPONSE,
@@ -331,7 +360,11 @@ class PolicyPilotPipeline:
                 used_provider = gen_out.provider
                 used_model = gen_out.model
             except Exception as exc:
-                logger.warning("LLM invocation failed (%s); activating direct policy fallback.", exc)
+                logger.warning(
+                    "LLM invocation failed (%s: %s); activating direct policy fallback.",
+                    type(exc).__name__,
+                    exc,
+                )
                 fallback_used = True
                 final_answer = render_direct_policy_fallback(retrieved_chunks)
                 verified_chunks = retrieved_chunks[:5]
@@ -341,7 +374,7 @@ class PolicyPilotPipeline:
                 used_model = "fallback"
 
         # 7. Store PII-safe turn in sliding session memory & SQLite cache
-        self.memory.add_turn(session_id, safe_query, final_answer)
+        self.memory.add_turn(session_id, memory_query, final_answer)
 
         if use_cache and not fallback_used:
             cache_payload: dict[str, Any] = {

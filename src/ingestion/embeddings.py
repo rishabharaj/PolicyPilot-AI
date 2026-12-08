@@ -23,14 +23,89 @@ logger = logging.getLogger("policypilot.ingestion.embeddings")
 _LOCAL_FALLBACK_DIM = 1536
 
 
+_QUERY_FILLER_WORDS: frozenset[str] = frozenset(
+    {
+        "what",
+        "when",
+        "where",
+        "who",
+        "which",
+        "why",
+        "how",
+        "is",
+        "are",
+        "was",
+        "were",
+        "do",
+        "does",
+        "did",
+        "the",
+        "a",
+        "an",
+        "can",
+        "could",
+        "would",
+        "will",
+        "tell",
+        "me",
+        "please",
+        "many",
+        "much",
+    }
+)
+
+_WORD_CANONICAL_MAP: dict[str, str] = {
+    "meals": "meal",
+    "slabs": "slab",
+    "caps": "cap",
+    "capped": "cap",
+    "limits": "limit",
+    "rules": "rule",
+    "bills": "bill",
+    "invoices": "invoice",
+    "claims": "claim",
+    "expenses": "expense",
+    "vendors": "vendor",
+    "suppliers": "vendor",
+    "supplier": "vendor",
+    "approvals": "approval",
+    "thresholds": "threshold",
+    "receipts": "receipt",
+    "rates": "rate",
+    "years": "year",
+    "retained": "retention",
+    "retain": "retention",
+    "needed": "required",
+    "need": "required",
+    "requires": "required",
+    "require": "required",
+    "mandatory": "required",
+    "infra": "infrastructure",
+    "saas": "software saas",
+    "dinner": "meal",
+    "lunch": "meal",
+}
+
+
 def _preprocess_policy_text(text: str) -> str:
-    """Normalize currency formatting and symbols so numbers/thresholds match cleanly."""
+    """Normalize currency formatting, abbreviations, and common policy stems."""
     normalized = text.lower()
-    # Map ₹10,000 -> ₹10000 and keep original token cue "inr 10000"
+    # Map ₹10,000 / Rs. 10,000 -> unified token inr_10000
     normalized = re.sub(r"₹\s*([\d,]+)", lambda m: f" inr_{m.group(1).replace(',', '')} ", normalized)
     normalized = re.sub(r"\brs\.?\s*([\d,]+)", lambda m: f" inr_{m.group(1).replace(',', '')} ", normalized)
     normalized = re.sub(r"(\d+),(\d+)", r"\1\2", normalized)
-    return normalized
+    normalized = re.sub(r"\bpurchase\s+orders?\b", " purchase_order po ", normalized)
+    normalized = re.sub(r"\bpos?\b", " purchase_order po ", normalized)
+    normalized = re.sub(r"\bauto[\s-]+approv(?:e|al|ed)\b", " autoapprove ", normalized)
+
+    tokens: list[str] = []
+    for raw_word in re.findall(r"[a-z0-9_%><=]+", normalized):
+        word = str(raw_word)
+        if word in _QUERY_FILLER_WORDS:
+            continue
+        mapped = _WORD_CANONICAL_MAP.get(word, word)
+        tokens.extend(mapped.split())
+    return " ".join(tokens)
 
 
 class LocalPolicyEmbeddings(Embeddings):
@@ -115,7 +190,7 @@ class LocalPolicyEmbeddings(Embeddings):
         assert self.word_vectorizer is not None
         assert self.char_vectorizer is not None
         word_mat = cast(Any, self.word_vectorizer.transform(texts)).toarray().astype(np.float32)
-        char_mat = cast(Any, self.char_vectorizer.transform(texts)).toarray().astype(np.float32) * 0.15
+        char_mat = cast(Any, self.char_vectorizer.transform(texts)).toarray().astype(np.float32) * 0.12
         combined = np.hstack([word_mat, char_mat])
         normed = cast(np.ndarray, normalize(combined, norm="l2", axis=1))
         return normed.tolist()

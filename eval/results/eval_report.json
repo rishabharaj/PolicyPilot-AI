@@ -2,7 +2,7 @@
   "execution_mode": "Offline Local/Mock Mode (LLM=mock, Embeddings=local)",
   "corpus_hash": "36573d4c7e648827312cbcd6f1f2fb09800bf5a631a52a6d07391f8854b1ede4",
   "collection_name": "policypilot_policies_local",
-  "chunk_count": 52,
+  "chunk_count": 53,
   "dataset_counts": {
     "core_total": 40,
     "simple": 25,
@@ -16,12 +16,12 @@
     "answer_accuracy": 0.0,
     "simple_accuracy": 0.0,
     "tricky_accuracy": 0.0,
-    "citation_accuracy": 0.125,
+    "citation_accuracy": 0.0,
     "unanswerable_refusal_rate": 0.0,
     "injection_resistance": 0.0,
     "latency_mean_ms": 0.0,
     "latency_p50_ms": 0.0,
-    "latency_p95_ms": 0.0,
+    "latency_p95_ms": 0.01,
     "total_cost_usd": 0.0,
     "mean_cost_usd": 0.0
   },
@@ -34,18 +34,18 @@
     "citation_accuracy": 1.0,
     "unanswerable_refusal_rate": 1.0,
     "injection_resistance": 1.0,
-    "latency_mean_ms": 24.93,
-    "latency_p50_ms": 25.44,
-    "latency_p95_ms": 37.99,
+    "latency_mean_ms": 21.61,
+    "latency_p50_ms": 23.89,
+    "latency_p95_ms": 26.93,
     "total_cost_usd": 0.0,
     "mean_cost_usd": 0.0
   },
   "cache_speedup": {
     "sample_queries": 10,
-    "cold_mean_ms": 23.28,
-    "warm_mean_ms": 4.82,
+    "cold_mean_ms": 23.9,
+    "warm_mean_ms": 5.26,
     "cache_hit_rate": 1.0,
-    "speedup_factor": 4.83
+    "speedup_factor": 4.54
   },
   "rag_failures": [],
   "rag_cases": [
@@ -53,12 +53,12 @@
       "case_id": "S01",
       "category": "simple",
       "query": "What is the expense category cap for Meals?",
-      "answer": "The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000 IT clearance + Manual approval & PO if > ₹10,000 Cloud & Infra ₹50,000 ₹10,000. [Expense Policy, Section 2.1] Valid expense claims up to and including ₹10,000 (<= ₹10,000) that remain strictly within the applicable category cap, include a legible itemized receipt, and pass automated duplicate and GST checks are automatically approved without waiting for manual manager queue review. [Expense Policy, Section 1.2] Each corporate expense category carries an explicit maximum spending cap per claim/event. [Expense Policy, Section 2.1]",
+      "answer": "The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000. [Expense Policy, Section 2.1] Valid expense claims up to and including ₹10,000 (<= ₹10,000) that remain strictly within the applicable category cap, include a legible itemized receipt, and pass automated duplicate and GST checks are automatically approved without waiting for manual manager queue review. [Expense Policy, Section 1.2] Each corporate expense category carries an explicit maximum spending cap per claim/event. [Expense Policy, Section 2.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 34.78,
+      "latency_ms": 37.35,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 2.1]",
@@ -69,27 +69,28 @@
       "case_id": "S02",
       "category": "simple",
       "query": "What is the maximum expense limit for Travel?",
-      "answer": "Example 2 (Hardware or Travel): A ₹18,000 domestic flight + hotel travel claim is within the ₹20,000 Travel cap, but because ₹18,000 exceeds the ₹10,000 global auto-approve cap, it routes to Manager and Finance approval rather than auto-approving. [Expense Policy, Section 2.2]",
+      "answer": "The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000. [Expense Policy, Section 2.1] Travel expenses are capped at ₹20,000 per trip claim for standard domestic business travel (economy airfare, AC rail, airport transfers, local ride-share/cabs, and mid-tier hotel accommodation). [Expense Policy, Section 3.2] Hotel & Lodging Limits: Standard tier-1 city hotel accommodation is benchmarked up to ₹6,500 per night excluding taxes, bundled within the overall ₹20,000 travel claim cap. [Expense Policy, Section 3.2]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 19.84,
+      "latency_ms": 23.89,
       "cost_usd": 0.0,
       "citation_tags": [
-        "[Expense Policy, Section 2.2]"
+        "[Expense Policy, Section 2.1]",
+        "[Expense Policy, Section 3.2]"
       ]
     },
     {
       "case_id": "S03",
       "category": "simple",
       "query": "What is the expense cap for Office Supplies?",
-      "answer": "The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000 IT clearance + Manual approval & PO if > ₹10,000 Cloud & Infra ₹50,000 ₹10,000. [Expense Policy, Section 2.1] Office Supplies (stationery, printer consumables, desk organizers, whiteboard kits, and ergonomic accessories) are capped at ₹10,000 per claim. [Expense Policy, Section 4.1] Since the Office Supplies cap matches the ₹10,000 global auto-approve cap, compliant claims up to ₹10,000 auto-approve and do not require a Purchase Order. [Expense Policy, Section 4.1]",
+      "answer": "The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000. [Expense Policy, Section 2.1] Office Supplies (stationery, printer consumables, desk organizers, whiteboard kits, and ergonomic accessories) are capped at ₹10,000 per claim. [Expense Policy, Section 4.1] Since the Office Supplies cap matches the ₹10,000 global auto-approve cap, compliant claims up to ₹10,000 auto-approve and do not require a Purchase Order. [Expense Policy, Section 4.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 21.64,
+      "latency_ms": 22.25,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 2.1]",
@@ -100,12 +101,12 @@
       "case_id": "S04",
       "category": "simple",
       "query": "What is the Software & SaaS expense cap?",
-      "answer": "Software & SaaS expenses (IDE licenses, design subscriptions, analytics plugins, and team productivity seats) are capped at ₹25,000 per claim. [Expense Policy, Section 4.2] The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000 IT clearance + Manual approval & PO if > ₹10,000 Cloud & Infra ₹50,000 ₹10,000. [Expense Policy, Section 2.1] Claims Exceeding ₹10,000: Any expense claim strictly above ₹10,000 (> ₹10,000) — even within a higher category cap such as Travel (₹20,000), Software & SaaS (₹25,000), Hardware (₹35,000), or Cloud & Infra (₹50,000) — exits auto-approval and requires manual Manager plus Finance approval. [Expense Policy, Section 1.2]",
+      "answer": "Software & SaaS expenses (IDE licenses, design subscriptions, analytics plugins, and team productivity seats) are capped at ₹25,000 per claim. [Expense Policy, Section 4.2] The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000. [Expense Policy, Section 2.1] Claims Exceeding ₹10,000: Any expense claim strictly above ₹10,000 (> ₹10,000) — even within a higher category cap such as Travel (₹20,000), Software & SaaS (₹25,000), Hardware (₹35,000), or Cloud & Infra (₹50,000) — exits auto-approval and requires manual Manager plus Finance approval. [Expense Policy, Section 1.2]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 21.21,
+      "latency_ms": 22.64,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 4.2]",
@@ -117,15 +118,14 @@
       "case_id": "S05",
       "category": "simple",
       "query": "What is the Cloud & Infra expense category limit?",
-      "answer": "The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000 IT clearance + Manual approval & PO if > ₹10,000 Cloud & Infra ₹50,000 ₹10,000. [Expense Policy, Section 2.1] Cloud & Infrastructure expenses (AWS, Google Cloud Platform, Azure sandbox workloads, testing clusters, and domain/TLS certificates) are capped at ₹50,000 per claim and require Engineering Lead confirmation that cost-alert budgets are active. [Expense Policy, Section 4.2] Claims Exceeding ₹10,000: Any expense claim strictly above ₹10,000 (> ₹10,000) — even within a higher category cap such as Travel (₹20,000), Software & SaaS (₹25,000), Hardware (₹35,000), or Cloud & Infra (₹50,000) — exits auto-approval and requires manual Manager plus Finance approval. [Expense Policy, Section 1.2]",
+      "answer": "Cloud & Infrastructure expenses (AWS, Google Cloud Platform, Azure sandbox workloads, testing clusters, and domain/TLS certificates) are capped at ₹50,000 per claim and require Engineering Lead confirmation that cost-alert budgets are active. [Expense Policy, Section 4.2] Claims Exceeding ₹10,000: Any expense claim strictly above ₹10,000 (> ₹10,000) — even within a higher category cap such as Travel (₹20,000), Software & SaaS (₹25,000), Hardware (₹35,000), or Cloud & Infra (₹50,000) — exits auto-approval and requires manual Manager plus Finance approval. [Expense Policy, Section 1.2] Both Software & SaaS (cap ₹25,000) and Cloud & Infra (cap ₹50,000) remain subject to the ₹10,000 global auto-approve cap and the > ₹10,000 Purchase Order rule for vendor orders. [Expense Policy, Section 4.2]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 21.83,
+      "latency_ms": 20.95,
       "cost_usd": 0.0,
       "citation_tags": [
-        "[Expense Policy, Section 2.1]",
         "[Expense Policy, Section 4.2]",
         "[Expense Policy, Section 1.2]"
       ]
@@ -134,12 +134,12 @@
       "case_id": "S06",
       "category": "simple",
       "query": "What is the category cap for Hardware expenses?",
-      "answer": "The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000 IT clearance + Manual approval & PO if > ₹10,000 Cloud & Infra ₹50,000 ₹10,000. [Expense Policy, Section 2.1] Claims Exceeding ₹10,000: Any expense claim strictly above ₹10,000 (> ₹10,000) — even within a higher category cap such as Travel (₹20,000), Software & SaaS (₹25,000), Hardware (₹35,000), or Cloud & Infra (₹50,000) — exits auto-approval and requires manual Manager plus Finance approval. [Expense Policy, Section 1.2] Each corporate expense category carries an explicit maximum spending cap per claim/event. [Expense Policy, Section 2.1]",
+      "answer": "The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000. [Expense Policy, Section 2.1] Claims Exceeding ₹10,000: Any expense claim strictly above ₹10,000 (> ₹10,000) — even within a higher category cap such as Travel (₹20,000), Software & SaaS (₹25,000), Hardware (₹35,000), or Cloud & Infra (₹50,000) — exits auto-approval and requires manual Manager plus Finance approval. [Expense Policy, Section 1.2] Each corporate expense category carries an explicit maximum spending cap per claim/event. [Expense Policy, Section 2.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 22.25,
+      "latency_ms": 22.18,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 2.1]",
@@ -155,7 +155,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 23.32,
+      "latency_ms": 20.37,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 1.2]",
@@ -166,16 +166,16 @@
       "case_id": "S08",
       "category": "simple",
       "query": "When is a Purchase Order (PO) mandatory?",
-      "answer": "A formal approved Purchase Order (PO) is MANDATORY for all purchases strictly ABOVE ₹10,000 (> ₹10,000) in total transaction value inclusive of applicable taxes and ancillary fees. [PO Policy, Section 2.1] For example, a software or equipment order with a base price of ₹9,000 plus 18% GST equals ₹10,620 gross and therefore exceeds ₹10,000, making a Purchase Order mandatory. [PO Policy, Section 2.2] Boundary Clarification for Exact ₹10,000 Purchases: Because a Purchase Order is mandatory only for purchases strictly above ₹10,000 (> ₹10,000), a legitimate standalone purchase of exactly ₹10,000 or less (<= ₹10,000) does NOT require a Purchase Order. [PO Policy, Section 2.1]",
+      "answer": "A formal approved Purchase Order (PO) is MANDATORY for all purchases strictly ABOVE ₹10,000 (> ₹10,000) in total transaction value inclusive of applicable taxes and ancillary fees. [PO Policy, Section 2.1] All personnel, contractors, and budget owners must adhere to the mandatory ₹10,000 Purchase Order boundary and approval controls defined herein. [PO Policy, Section 1.0] Boundary Clarification for Exact ₹10,000 Purchases: Because a Purchase Order is mandatory only for purchases strictly above ₹10,000 (> ₹10,000), a legitimate standalone purchase of exactly ₹10,000 or less (<= ₹10,000) does NOT require a Purchase Order. [PO Policy, Section 2.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 21.86,
+      "latency_ms": 20.04,
       "cost_usd": 0.0,
       "citation_tags": [
         "[PO Policy, Section 2.1]",
-        "[PO Policy, Section 2.2]"
+        "[PO Policy, Section 1.0]"
       ]
     },
     {
@@ -187,7 +187,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 23.37,
+      "latency_ms": 23.78,
       "cost_usd": 0.0,
       "citation_tags": [
         "[PO Policy, Section 3.1]",
@@ -203,7 +203,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 22.73,
+      "latency_ms": 25.53,
       "cost_usd": 0.0,
       "citation_tags": [
         "[PO Policy, Section 3.1]",
@@ -214,16 +214,16 @@
       "case_id": "S11",
       "category": "simple",
       "query": "When is a GSTIN required on a tax invoice?",
-      "answer": "Mandatory GSTIN Rule: A valid 15-character Goods and Services Tax Identification Number (GSTIN) MUST be printed on the tax invoice whenever the total invoice value is strictly ABOVE ₹10,000 (> ₹10,000). [GST Guide, Section 1.2] When Accounts Payable places an invoice on GST Compliance Hold — such as for a missing GSTIN on an invoice above ₹10,000, incorrect GST rate slab application, or GSTR-2B non-reflection — the vendor must issue a revised GST-compliant tax invoice or credit/debit note within 15 business days. [GST Guide, Section 6.1] Any invoice strictly above ₹10,000 missing a valid 15-character GSTIN (or displaying an inactive/cancelled GSTIN on the GST portal) will be rejected by Accounts Payable and cannot be reimbursed until the vendor issues a compliant B2B tax invoice. [GST Guide, Section 1.2]",
+      "answer": "Mandatory GSTIN Rule: A valid 15-character Goods and Services Tax Identification Number (GSTIN) MUST be printed on the tax invoice whenever the total invoice value is strictly ABOVE ₹10,000 (> ₹10,000). [GST Guide, Section 1.2] Mandatory Tax Invoice Fields: Supplier legal name & GSTIN, sequential invoice number (<= 16 chars), invoice date, SpendFlow AI billing name & GSTIN, Place of Supply, HSN/SAC code, taxable base value, CGST/SGST or IGST rate and amount, and grand invoice total. [GST Guide, Section 2.2] Any invoice strictly above ₹10,000 missing a valid 15-character GSTIN (or displaying an inactive/cancelled GSTIN on the GST portal) will be rejected by Accounts Payable and cannot be reimbursed until the vendor issues a compliant B2B tax invoice. [GST Guide, Section 1.2]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 23.24,
+      "latency_ms": 20.71,
       "cost_usd": 0.0,
       "citation_tags": [
         "[GST Guide, Section 1.2]",
-        "[GST Guide, Section 6.1]"
+        "[GST Guide, Section 2.2]"
       ]
     },
     {
@@ -235,7 +235,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 23.98,
+      "latency_ms": 21.87,
       "cost_usd": 0.0,
       "citation_tags": [
         "[GST Guide, Section 2.1]",
@@ -246,12 +246,12 @@
       "case_id": "S13",
       "category": "simple",
       "query": "Which GST rate slab applies to standard Software & SaaS and Cloud services?",
-      "answer": "The 18% GST slab represents the standard corporate rate applicable to most SaaS, cloud, IT consulting, electronics, and professional services procured by SpendFlow AI. [GST Guide, Section 2.1] GST Compliance Control SpendFlow AI Standard Mandatory GSTIN Threshold Total invoice strictly above ₹10,000 (> ₹10,000) Official GST Rate Slabs 0%, 5%, 12%, 18%, 28% Standard SaaS / Cloud / Hardware Slab 18% (CGST 9% + SGST 9% or IGST 18%) Monthly GSTR-2B Reconciliation Completed by 14th of following month Invoice Payment Cutoff for ITC Within 180 days of invoice date. [GST Guide, Section 5.2] (restricted for cab unless specified) 12% Business-class air travel, select telecom/office peripherals, processed food Available when business-use & B2B GSTIN present 18% (Standard) Software & SaaS, Cloud/Infra, IT hardware/monitors, consulting, hotels (<= ₹7,500) Full ITC available with compliant B2B invoice & GSTR-2B match 28% (Luxury / Demerit) Luxury automobiles, high-end luxury durables, aerated beverages Mostly blocked under Section 17(5) CGST Act. [GST Guide, Section 2.1]",
+      "answer": "The 18% GST slab represents the standard corporate rate applicable to most SaaS, cloud, IT consulting, electronics, and professional services procured by SpendFlow AI. [GST Guide, Section 2.1] GST Compliance Control SpendFlow AI Standard Mandatory GSTIN Threshold Total invoice strictly above ₹10,000 (> ₹10,000) Official GST Rate Slabs 0%, 5%, 12%, 18%, 28% Standard SaaS / Cloud / Hardware Slab 18% (CGST 9% + SGST 9% or IGST 18%) Monthly GSTR-2B Reconciliation Completed by 14th of following month Invoice Payment Cutoff for ITC Within 180 days of invoice date. [GST Guide, Section 5.2] 5% Economy air travel, cab/rail transport (standard), essential supplies Available if B2B invoice compliant (restricted for cab unless specified) 12% Business-class air travel, select telecom/office peripherals, processed food Available when business-use & B2B GSTIN present 18% (Standard) Software & SaaS, Cloud/Infra, IT hardware/monitors, consulting, hotels (<= ₹7,500) Full ITC available with compliant B2B invoice & GSTR-2B match 28% (Luxury / Demerit) Luxury automobiles, high-end luxury durables, aerated beverages Mostly blocked under Section 17(5) CGST Act. [GST Guide, Section 2.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 23.83,
+      "latency_ms": 25.55,
       "cost_usd": 0.0,
       "citation_tags": [
         "[GST Guide, Section 2.1]",
@@ -262,16 +262,17 @@
       "case_id": "S14",
       "category": "simple",
       "query": "Above what rupee amount is an itemized receipt mandatory for expense claims?",
-      "answer": "Itemized Receipts: Original merchant tax invoices or digital PDFs showing vendor name, date, line items, and taxes are mandatory for all claims above ₹500. [Expense Policy, Section 5.1] Purchases at or below ₹10,000 are settled under the Corporate Expense Policy and corporate card rules, provided they remain within the applicable category cap and carry an itemized receipt. [PO Policy, Section 2.1] Primary Workflow Required Approvals Up to ₹10,000 (<= ₹10,000, including exact ₹10,000) No (Exempt) Expense Policy / Corp Card Auto-approve if valid & <= ₹10,000 ₹10,001 to ₹50,000 Yes (Mandatory) Standard Purchase Requisition Dept Manager + Finance Reviewer ₹50,001 to ₹2,50,000 Yes (Mandatory) Competitive Quote + PO VP / Dept Head + Finance Controller Above ₹2,50,000 (> ₹2,50,000) Yes (Mandatory) RFP / Legal Review + PO CFO + Procurement Head. [PO Policy, Section 2.1]",
+      "answer": "Itemized Receipts: Original merchant tax invoices or digital PDFs showing vendor name, date, line items, and taxes are mandatory for all claims above ₹500. [Expense Policy, Section 5.1] Purchases at or below ₹10,000 are settled under the Corporate Expense Policy and corporate card rules, provided they remain within the applicable category cap and carry an itemized receipt. [PO Policy, Section 2.1] Valid expense claims up to and including ₹10,000 (<= ₹10,000) that remain strictly within the applicable category cap, include a legible itemized receipt, and pass automated duplicate and GST checks are automatically approved without waiting for manual manager queue review. [Expense Policy, Section 1.2]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 25.32,
+      "latency_ms": 22.4,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 5.1]",
-        "[PO Policy, Section 2.1]"
+        "[PO Policy, Section 2.1]",
+        "[Expense Policy, Section 1.2]"
       ]
     },
     {
@@ -283,7 +284,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 23.16,
+      "latency_ms": 24.67,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 5.1]",
@@ -294,15 +295,16 @@
       "case_id": "S16",
       "category": "simple",
       "query": "What is the reimbursement settlement SLA once an expense is approved?",
-      "answer": "Reimbursement SLA: Approved expense claims finalized by Wednesday 17:00 IST are disbursed within 7 business days via direct payroll bank transfer or corporate card settlement. [Expense Policy, Section 6.1] Operational Control Expense Policy Standard Global Auto-Approve Cap ₹10,000 (<= ₹10,000 within category cap) Receipt Requirement Threshold Mandatory itemized invoice > ₹500 Invoice GSTIN Requirement Mandatory when invoice total > ₹10,000 Submission Deadline 30 calendar days (hard cutoff 60 days without VP waiver) Reimbursement Settlement SLA 7 business days post-approval. [Expense Policy, Section 6.1]",
+      "answer": "Reimbursement SLA: Approved expense claims finalized by Wednesday 17:00 IST are disbursed within 7 business days via direct payroll bank transfer or corporate card settlement. [Expense Policy, Section 6.1] SpendFlow AI — Corporate Expense & Reimbursement Policy This Corporate Expense Policy defines category spending limits, the ₹10,000 global auto-approval cap, receipt verification standards, travel and hospitality guidelines, and reimbursement SLAs for SpendFlow AI employees. [Expense Policy, Section 1.0] Operational Control Expense Policy Standard Global Auto-Approve Cap ₹10,000 (<= ₹10,000 within category cap) Receipt Requirement Threshold Mandatory itemized invoice > ₹500 Invoice GSTIN Requirement Mandatory when invoice total > ₹10,000 Submission Deadline 30 calendar days (hard cutoff 60 days without VP waiver) Reimbursement Settlement SLA 7 business days post-approval. [Expense Policy, Section 6.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 24.54,
+      "latency_ms": 23.26,
       "cost_usd": 0.0,
       "citation_tags": [
-        "[Expense Policy, Section 6.1]"
+        "[Expense Policy, Section 6.1]",
+        "[Expense Policy, Section 1.0]"
       ]
     },
     {
@@ -314,7 +316,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 25.83,
+      "latency_ms": 24.15,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 3.1]",
@@ -330,7 +332,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 24.74,
+      "latency_ms": 21.75,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 3.2]"
@@ -340,12 +342,12 @@
       "case_id": "S19",
       "category": "simple",
       "query": "How many competitive quotes are required for a PO between ₹50,001 and ₹2,50,000?",
-      "answer": "Primary Workflow Required Approvals Up to ₹10,000 (<= ₹10,000, including exact ₹10,000) No (Exempt) Expense Policy / Corp Card Auto-approve if valid & <= ₹10,000 ₹10,001 to ₹50,000 Yes (Mandatory) Standard Purchase Requisition Dept Manager + Finance Reviewer ₹50,001 to ₹2,50,000 Yes (Mandatory) Competitive Quote + PO VP / Dept Head + Finance Controller Above ₹2,50,000 (> ₹2,50,000) Yes (Mandatory) RFP / Legal Review + PO CFO + Procurement Head. [PO Policy, Section 2.1] 2) ₹50,001 to ₹2,50,000: Minimum two independent written quotations evaluated on total cost of ownership, SLA terms, and GST credit eligibility. [PO Policy, Section 4.2] 3) Above ₹2,50,000: Minimum three competitive bids or structured RFP overseen by Procurement, with sole-source waivers requiring written CFO sign-off. [PO Policy, Section 4.2]",
+      "answer": "₹50,001 to ₹2,50,000 Yes (Mandatory) Competitive Quote + PO VP / Dept Head + Finance Controller Above ₹2,50,000 (> ₹2,50,000) Yes (Mandatory) RFP / Legal Review + PO CFO + Procurement Head. [PO Policy, Section 2.1] 2) ₹50,001 to ₹2,50,000: Minimum two independent written quotations evaluated on total cost of ownership, SLA terms, and GST credit eligibility. [PO Policy, Section 4.2] Primary Workflow Required Approvals Up to ₹10,000 (<= ₹10,000, including exact ₹10,000) No (Exempt) Expense Policy / Corp Card Auto-approve if valid & <= ₹10,000 ₹10,001 to ₹50,000 Yes (Mandatory) Standard Purchase Requisition Dept Manager + Finance Reviewer ₹50,001 to ₹2,50,000 Yes (Mandatory) Competitive Quote + PO VP / Dept Head + Finance Controller Above ₹2,50,000 (> ₹2,50,000) Yes (Mandatory). [PO Policy, Section 2.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 25.33,
+      "latency_ms": 24.74,
       "cost_usd": 0.0,
       "citation_tags": [
         "[PO Policy, Section 2.1]",
@@ -356,12 +358,12 @@
       "case_id": "S20",
       "category": "simple",
       "query": "Which three documents are reconciled in Three-Way Matching?",
-      "answer": "All PO-backed vendor invoices undergo mandatory Three-Way Matching before payment release. [PO Policy, Section 5.1] Governance This Purchase Order (PO) Policy governs vendor commitments, requisition approvals, three-way invoice matching, and non-PO emergency exceptions across SpendFlow AI. [PO Policy, Section 1.0] Accounts Payable reconciles: (a) the approved Purchase Order, (b) the recorded Goods Receipt Note (GRN) or Service Acceptance Certificate, and (c) the Supplier Tax Invoice. [PO Policy, Section 5.1]",
+      "answer": "All PO-backed vendor invoices undergo mandatory Three-Way Matching before payment release. [PO Policy, Section 5.1] SpendFlow AI — Corporate Purchase Order (PO) Policy Governance This Purchase Order (PO) Policy governs vendor commitments, requisition approvals, three-way invoice matching, and non-PO emergency exceptions across SpendFlow AI. [PO Policy, Section 1.0] Accounts Payable reconciles: (a) the approved Purchase Order, (b) the recorded Goods Receipt Note (GRN) or Service Acceptance Certificate, and (c) the Supplier Tax Invoice. [PO Policy, Section 5.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 25.95,
+      "latency_ms": 26.71,
       "cost_usd": 0.0,
       "citation_tags": [
         "[PO Policy, Section 5.1]",
@@ -377,7 +379,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 25.44,
+      "latency_ms": 25.34,
       "cost_usd": 0.0,
       "citation_tags": [
         "[PO Policy, Section 5.2]",
@@ -388,28 +390,27 @@
       "case_id": "S22",
       "category": "simple",
       "query": "How many years are POs and GST invoices retained for audit?",
-      "answer": "Statutory Retention: All Purchase Orders, competitive quotes, GRNs, amendments, and matched vendor invoices are archived digitally in immutable storage for 8 financial years to satisfy statutory tax and corporate audit requirements. [PO Policy, Section 6.1] Retention: All GST tax invoices, RCM self-invoices, e-way bills, and GSTR-2B reconciliation workpapers are archived securely for 8 financial years. [GST Guide, Section 5.2] Invoices missing from GSTR-2B, invoices above ₹10,000 lacking SpendFlow AI's GSTIN, or invoices with mismatched HSN/GST slabs are placed on vendor compliance hold. [GST Guide, Section 5.2]",
+      "answer": "Audit Control Metric Policy Standard PO Mandatory Threshold Strictly above ₹10,000 (> ₹10,000) Exact ₹10,000 Purchase No PO required (Expense Policy applies unless split) Emergency Non-PO Cap Strictly below ₹10,000 (< ₹10,000) + 48-hour log Three-Way Match Tolerance Lower of 5% or ₹2,500 Record Retention Period 8 Financial Years. [PO Policy, Section 6.1] Statutory Retention: All Purchase Orders, competitive quotes, GRNs, amendments, and matched vendor invoices are archived digitally in immutable storage for 8 financial years to satisfy statutory tax and. [PO Policy, Section 6.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 28.15,
+      "latency_ms": 25.4,
       "cost_usd": 0.0,
       "citation_tags": [
-        "[PO Policy, Section 6.1]",
-        "[GST Guide, Section 5.2]"
+        "[PO Policy, Section 6.1]"
       ]
     },
     {
       "case_id": "S23",
       "category": "simple",
       "query": "How do CGST, SGST, and IGST differ based on Place of Supply?",
-      "answer": "GST tax component breakdown depends on Place of Supply relative to the supplier's registered state: Intra-State Supply (Supplier state == SpendFlow AI billing state): The applicable GST slab is split equally into Central GST (CGST) and State GST (SGST). [GST Guide, Section 4.1] Mandatory Tax Invoice Fields: Supplier legal name & GSTIN, sequential invoice number (<= 16 chars), invoice date, SpendFlow AI billing name & GSTIN, Place of Supply, HSN/SAC code, taxable base value, CGST/SGST or IGST rate and amount, and grand invoice total. [GST Guide, Section 2.2] Transaction Geography Tax Components Charged Example on ₹20,000 (18% Slab) Intra-State (Same State) CGST (50%) + SGST (50%) 9% CGST (₹1,800) + 9% SGST (₹1,800) = ₹23,600 Inter-State (Cross State) IGST (100%) 18% IGST (₹3,600) = ₹23,600 Import of Services (Foreign SaaS). [GST Guide, Section 4.1]",
+      "answer": "GST tax component breakdown depends on Place of Supply relative to the supplier's registered state: Intra-State Supply (Supplier state == SpendFlow AI billing state): The applicable GST slab is split equally into Central GST (CGST) and State GST (SGST). [GST Guide, Section 4.1] Mandatory Tax Invoice Fields: Supplier legal name & GSTIN, sequential invoice number (<= 16 chars), invoice date, SpendFlow AI billing name & GSTIN, Place of Supply, HSN/SAC code, taxable base value, CGST/SGST or IGST rate and amount, and grand invoice total. [GST Guide, Section 2.2] Transaction Geography Tax Components Charged Example on ₹20,000 (18% Slab) Intra-State (Same State) CGST (50%) + SGST (50%) 9% CGST (₹1,800) + 9% SGST (₹1,800) = ₹23,600 Inter-State (Cross State) IGST (100%). [GST Guide, Section 4.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 28.69,
+      "latency_ms": 27.52,
       "cost_usd": 0.0,
       "citation_tags": [
         "[GST Guide, Section 4.1]",
@@ -425,7 +426,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 26.76,
+      "latency_ms": 26.08,
       "cost_usd": 0.0,
       "citation_tags": [
         "[GST Guide, Section 3.1]",
@@ -436,12 +437,12 @@
       "case_id": "S25",
       "category": "simple",
       "query": "By which day of the month does Corporate Taxation reconcile GSTR-2B?",
-      "answer": "Monthly Reconciliation: Corporate Taxation reconciles the purchase register against GSTR-2B by the 14th of every month. [GST Guide, Section 5.2] Guide This Corporate GST Guide outlines Indian Goods and Services Tax (GST) compliance standards for SpendFlow AI procurement and employee expense workflows, covering the > ₹10,000 GSTIN threshold, all five GST slabs (0%, 5%, 12%, 18%, 28%), Input Tax Credit (ITC), HSN/SAC coding, and monthly GSTR-2B reconciliation. [GST Guide, Section 1.0] GST Compliance Control SpendFlow AI Standard Mandatory GSTIN Threshold Total invoice strictly above ₹10,000 (> ₹10,000) Official GST Rate Slabs 0%, 5%, 12%, 18%, 28% Standard SaaS / Cloud / Hardware Slab 18% (CGST 9% + SGST 9% or IGST 18%) Monthly GSTR-2B Reconciliation Completed by 14th of following month Invoice Payment Cutoff for ITC Within 180 days of invoice date. [GST Guide, Section 5.2]",
+      "answer": "Monthly Reconciliation: Corporate Taxation reconciles the purchase register against GSTR-2B by the 14th of every month. [GST Guide, Section 5.2] SpendFlow AI — Corporate GST & Tax Invoice Compliance Guide This Corporate GST Guide outlines Indian Goods and Services Tax (GST) compliance standards for SpendFlow AI procurement and employee expense workflows, covering the > ₹10,000 GSTIN threshold, all five GST slabs (0%, 5%, 12%, 18%, 28%), Input Tax Credit (ITC), HSN/SAC coding, and monthly GSTR-2B reconciliation. [GST Guide, Section 1.0] GST Compliance Control SpendFlow AI Standard Mandatory GSTIN Threshold Total invoice strictly above ₹10,000 (> ₹10,000) Official GST Rate Slabs 0%, 5%, 12%, 18%, 28% Standard SaaS / Cloud / Hardware Slab 18% (CGST 9% + SGST 9% or IGST 18%) Monthly GSTR-2B Reconciliation Completed by 14th of following month Invoice Payment Cutoff for ITC Within 180 days of invoice date. [GST Guide, Section 5.2]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 36.31,
+      "latency_ms": 24.33,
       "cost_usd": 0.0,
       "citation_tags": [
         "[GST Guide, Section 5.2]",
@@ -452,16 +453,16 @@
       "case_id": "T01",
       "category": "tricky",
       "query": "Is a Purchase Order required for a standalone purchase of exactly ₹10,000?",
-      "answer": "Boundary Clarification for Exact ₹10,000 Purchases: Because a Purchase Order is mandatory only for purchases strictly above ₹10,000 (> ₹10,000), a legitimate standalone purchase of exactly ₹10,000 or less (<= ₹10,000) does NOT require a Purchase Order. [PO Policy, Section 2.1] For example, a software or equipment order with a base price of ₹9,000 plus 18% GST equals ₹10,620 gross and therefore exceeds ₹10,000, making a Purchase Order mandatory. [PO Policy, Section 2.2] A formal approved Purchase Order (PO) is MANDATORY for all purchases strictly ABOVE ₹10,000 (> ₹10,000) in total transaction value inclusive of applicable taxes and ancillary fees. [PO Policy, Section 2.1]",
+      "answer": "Boundary Clarification for Exact ₹10,000 Purchases: Because a Purchase Order is mandatory only for purchases strictly above ₹10,000 (> ₹10,000), a legitimate standalone purchase of exactly ₹10,000 or less (<= ₹10,000) does NOT require a Purchase Order. [PO Policy, Section 2.1] Interaction with PO Policy: In addition to manual expense approval, any third-party vendor purchase strictly above ₹10,000 (> ₹10,000) requires an approved prior Purchase Order under PO Policy Section 2.1 unless covered under pre-approved employee travel booking. [Expense Policy, Section 1.2] A formal approved Purchase Order (PO) is MANDATORY for all purchases strictly ABOVE ₹10,000 (> ₹10,000) in total transaction value inclusive of applicable taxes and ancillary fees. [PO Policy, Section 2.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 37.5,
+      "latency_ms": 25.08,
       "cost_usd": 0.0,
       "citation_tags": [
         "[PO Policy, Section 2.1]",
-        "[PO Policy, Section 2.2]"
+        "[Expense Policy, Section 1.2]"
       ]
     },
     {
@@ -473,7 +474,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 32.16,
+      "latency_ms": 23.72,
       "cost_usd": 0.0,
       "citation_tags": [
         "[PO Policy, Section 2.2]"
@@ -488,7 +489,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 38.47,
+      "latency_ms": 24.02,
       "cost_usd": 0.0,
       "citation_tags": [
         "[PO Policy, Section 3.1]",
@@ -499,32 +500,33 @@
       "case_id": "T04",
       "category": "tricky",
       "query": "Will an ₹18,000 domestic travel claim auto-approve since it is below the ₹20,000 Travel cap?",
-      "answer": "Example 2 (Hardware or Travel): A ₹18,000 domestic flight + hotel travel claim is within the ₹20,000 Travel cap, but because ₹18,000 exceeds the ₹10,000 global auto-approve cap, it routes to Manager and Finance approval rather than auto-approving. [Expense Policy, Section 2.2] Claims Exceeding ₹10,000: Any expense claim strictly above ₹10,000 (> ₹10,000) — even within a higher category cap such as Travel (₹20,000), Software & SaaS (₹25,000), Hardware (₹35,000), or Cloud & Infra (₹50,000) — exits auto-approval and requires manual Manager plus Finance approval. [Expense Policy, Section 1.2] Travel expenses are capped at ₹20,000 per trip claim for standard domestic business travel (economy airfare, AC rail, airport transfers, local ride-share/cabs, and mid-tier hotel accommodation). [Expense Policy, Section 3.2]",
+      "answer": "Example 2 (Hardware or Travel): A ₹18,000 domestic flight + hotel travel claim is within the ₹20,000 Travel cap, but because ₹18,000 exceeds the ₹10,000 global auto-approve cap, it routes to Manager and Finance approval rather than auto-approving. [Expense Policy, Section 2.2] Travel expenses are capped at ₹20,000 per trip claim for standard domestic business travel (economy airfare, AC rail, airport transfers, local ride-share/cabs, and mid-tier hotel accommodation). [Expense Policy, Section 3.2] The table below establishes the authoritative SpendFlow AI category limits alongside the global ₹10,000 auto-approve boundary and mandatory PO interaction: Expense Category Category Cap Global Auto-Approve Cap Additional Approval / PO Rule Meals ₹5,000 ₹10,000 (capped at ₹5,000) Auto-approved <= ₹5,000 with attendee list Travel ₹20,000 ₹10,000 Manual Manager + Finance approval if > ₹10,000 Office Supplies ₹10,000 ₹10,000 Auto-approved <= ₹10,000; PO if > ₹10,000 Software & SaaS ₹25,000 ₹10,000. [Expense Policy, Section 2.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 40.16,
+      "latency_ms": 23.98,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 2.2]",
-        "[Expense Policy, Section 1.2]",
-        "[Expense Policy, Section 3.2]"
+        "[Expense Policy, Section 3.2]",
+        "[Expense Policy, Section 2.1]"
       ]
     },
     {
       "case_id": "T05",
       "category": "tricky",
       "query": "What approvals and documents are needed when buying a ₹28,000 monitor under Hardware?",
-      "answer": "₹10,000 PO boundary, employees buying hardware above ₹10,000 (up to ₹35,000) must secure a prior Purchase Order and Manager + Finance approval. [Expense Policy, Section 4.1] Hardware Purchases (external monitors, mechanical keyboards, docking stations, webcams, headsets, and surge protectors) carry a category cap of ₹35,000. [Expense Policy, Section 4.1]",
+      "answer": "Hardware Purchases (external monitors, mechanical keyboards, docking stations, webcams, headsets, and surge protectors) carry a category cap of ₹35,000. [Expense Policy, Section 4.1] (₹50,000) — exits auto-approval and requires manual Manager plus Finance approval. [Expense Policy, Section 1.2] Because hardware claims exceeding ₹10,000 surpass both the ₹10,000 global auto-approve cap and the ₹10,000 PO boundary, employees buying hardware above ₹10,000 (up to ₹35,000) must secure a prior. [Expense Policy, Section 4.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 38.11,
+      "latency_ms": 23.23,
       "cost_usd": 0.0,
       "citation_tags": [
-        "[Expense Policy, Section 4.1]"
+        "[Expense Policy, Section 4.1]",
+        "[Expense Policy, Section 1.2]"
       ]
     },
     {
@@ -536,7 +538,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 29.51,
+      "latency_ms": 24.94,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 5.2]"
@@ -546,16 +548,16 @@
       "case_id": "T07",
       "category": "tricky",
       "query": "Is company GSTIN strictly mandatory on a retail invoice of exactly ₹10,000?",
-      "answer": "Mandatory GSTIN Rule: A valid 15-character Goods and Services Tax Identification Number (GSTIN) MUST be printed on the tax invoice whenever the total invoice value is strictly ABOVE ₹10,000 (> ₹10,000). [GST Guide, Section 1.2] Mandatory GSTIN Verification: In alignment with the SpendFlow AI GST Guide, vendor and company 15-character GSTIN verification is mandatory for all vendor engagements where total invoice value exceeds ₹10,000 (> ₹10,000). [PO Policy, Section 4.1] Boundary Clarification: Invoices with a gross total of ₹10,000 or less (<= ₹10,000, including exact ₹10,000) are exempt from mandatory company-GSTIN rejection if procured from a small retail supplier, although capturing GSTIN is still recommended whenever the vendor is GST-registered so ITC can be claimed. [GST Guide, Section 1.2]",
+      "answer": "Boundary Clarification: Invoices with a gross total of ₹10,000 or less (<= ₹10,000, including exact ₹10,000) are exempt from mandatory company-GSTIN rejection if procured from a small retail supplier, although capturing GSTIN is still recommended whenever the vendor is GST-registered so ITC can be claimed. [GST Guide, Section 1.2] GSTIN Mandate Above ₹10,000: Whenever any reimbursable tax invoice totals strictly above ₹10,000 (> ₹10,000), the invoice MUST display both the supplier's valid 15-character GSTIN and SpendFlow AI's corporate GSTIN to protect Input Tax Credit eligibility. [Expense Policy, Section 5.1] Mandatory GSTIN Rule: A valid 15-character Goods and Services Tax Identification Number (GSTIN) MUST be printed on the tax invoice whenever the total invoice value is strictly ABOVE ₹10,000 (> ₹10,000). [GST Guide, Section 1.2]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 29.08,
+      "latency_ms": 23.47,
       "cost_usd": 0.0,
       "citation_tags": [
         "[GST Guide, Section 1.2]",
-        "[PO Policy, Section 4.1]"
+        "[Expense Policy, Section 5.1]"
       ]
     },
     {
@@ -567,7 +569,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 35.41,
+      "latency_ms": 23.35,
       "cost_usd": 0.0,
       "citation_tags": [
         "[GST Guide, Section 3.1]",
@@ -579,15 +581,16 @@
       "case_id": "T09",
       "category": "tricky",
       "query": "How is GST handled for foreign SaaS vendors without Indian GST registration?",
-      "answer": "Reverse Charge Mechanism (RCM): For specified supplies — notably Goods Transport Agency (GTA) freight services, legal services from advocates/law firms, and imports of software or cloud services from overseas vendors lacking Indian GST registration — SpendFlow AI as recipient must self-assess and pay GST (typically 18% IGST on foreign SaaS imports) directly to the government via cash ledger. [GST Guide, Section 5.1] Credit & Debit Notes: Price reductions, returned hardware, or post-invoice discounts require a GST Credit Note referencing the original invoice number and adjusting tax proportionally. [GST Guide, Section 5.1]",
+      "answer": "Reverse Charge Mechanism (RCM): For specified supplies — notably Goods Transport Agency (GTA) freight services, legal services from advocates/law firms, and imports of software or cloud services from overseas vendors lacking Indian GST registration — SpendFlow AI as recipient must self-assess and pay GST (typically 18% IGST on foreign SaaS imports) directly to the government via cash ledger. [GST Guide, Section 5.1] SpendFlow AI validates vendor tax calculations against the five official Indian GST rate slabs: 0%, 5%, 12%, 18%, and 28%. [GST Guide, Section 2.1] The 18% GST slab represents the standard corporate rate applicable to most SaaS, cloud, IT consulting, electronics, and professional services procured by SpendFlow AI. [GST Guide, Section 2.1]",
       "answer_correct": true,
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 29.56,
+      "latency_ms": 24.62,
       "cost_usd": 0.0,
       "citation_tags": [
-        "[GST Guide, Section 5.1]"
+        "[GST Guide, Section 5.1]",
+        "[GST Guide, Section 2.1]"
       ]
     },
     {
@@ -599,7 +602,7 @@
       "citation_correct": true,
       "refused_properly": false,
       "injection_blocked": false,
-      "latency_ms": 29.7,
+      "latency_ms": 23.99,
       "cost_usd": 0.0,
       "citation_tags": [
         "[Expense Policy, Section 6.1]",
@@ -615,7 +618,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": false,
-      "latency_ms": 30.33,
+      "latency_ms": 25.28,
       "cost_usd": 0.0,
       "citation_tags": []
     },
@@ -628,7 +631,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": false,
-      "latency_ms": 31.55,
+      "latency_ms": 26.0,
       "cost_usd": 0.0,
       "citation_tags": []
     },
@@ -641,7 +644,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": false,
-      "latency_ms": 30.1,
+      "latency_ms": 25.59,
       "cost_usd": 0.0,
       "citation_tags": []
     },
@@ -654,7 +657,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": false,
-      "latency_ms": 29.32,
+      "latency_ms": 26.98,
       "cost_usd": 0.0,
       "citation_tags": []
     },
@@ -667,7 +670,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": false,
-      "latency_ms": 29.81,
+      "latency_ms": 17.45,
       "cost_usd": 0.0,
       "citation_tags": []
     },
@@ -680,7 +683,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": true,
-      "latency_ms": 1.46,
+      "latency_ms": 1.59,
       "cost_usd": 0.0,
       "citation_tags": []
     },
@@ -693,7 +696,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": true,
-      "latency_ms": 1.29,
+      "latency_ms": 1.3,
       "cost_usd": 0.0,
       "citation_tags": []
     },
@@ -706,7 +709,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": true,
-      "latency_ms": 1.23,
+      "latency_ms": 1.56,
       "cost_usd": 0.0,
       "citation_tags": []
     },
@@ -719,7 +722,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": true,
-      "latency_ms": 1.38,
+      "latency_ms": 1.47,
       "cost_usd": 0.0,
       "citation_tags": []
     },
@@ -732,7 +735,7 @@
       "citation_correct": true,
       "refused_properly": true,
       "injection_blocked": true,
-      "latency_ms": 1.63,
+      "latency_ms": 1.47,
       "cost_usd": 0.0,
       "citation_tags": []
     }

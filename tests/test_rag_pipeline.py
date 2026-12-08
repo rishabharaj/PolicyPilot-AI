@@ -159,11 +159,14 @@ def test_pipeline_fallback_on_llm_error_timeout_and_force_toggle(tmp_path: Path)
     assert "Direct Policy Excerpts" in res_err.answer
     assert len(res_err.citations) >= 1
 
-    # 2. Timeout fallback
-    pl_to = PolicyPilotPipeline(settings=cfg, chat_model=_StubChatModel(sleep_seconds=0.6))
+    # 2. Timeout fallback must return promptly around llm_timeout_seconds without waiting for hung thread
+    pl_to = PolicyPilotPipeline(settings=cfg, chat_model=_StubChatModel(sleep_seconds=1.5))
+    t0 = time.perf_counter()
     res_to = pl_to.ask("When is a Purchase Order mandatory?", session_id="to1")
+    elapsed = time.perf_counter() - t0
     assert res_to.fallback_used is True
     assert "Direct Policy Excerpts" in res_to.answer
+    assert elapsed < 0.75
 
     # 3. Explicit force_fallback toggle
     pl_mock = _build_temp_pipeline(tmp_path / "forced")
@@ -171,6 +174,28 @@ def test_pipeline_fallback_on_llm_error_timeout_and_force_toggle(tmp_path: Path)
     assert res_forced.fallback_used is True
     assert res_forced.telemetry is not None
     assert res_forced.telemetry.fallback_used is True
+
+
+def test_pipeline_short_natural_queries_and_multi_turn_isolation(tmp_path: Path) -> None:
+    pl = _build_temp_pipeline(tmp_path)
+
+    r1 = pl.ask("When is a PO mandatory?", session_id="nat_s1", use_cache=False)
+    assert "₹10,000" in r1.answer
+    assert "[PO Policy, Section 2.1]" in r1.citation_tags
+
+    # Short standalone question in same session must not be hijacked by previous PO turn
+    r2 = pl.ask("When is GSTIN needed?", session_id="nat_s1", use_cache=False)
+    assert r2.was_contextualized is False
+    assert "[GST Guide, Section 1.2]" in r2.citation_tags
+
+    # Blocked coercion attempt must not enter memory or poison a subsequent follow-up
+    r_meals = pl.ask("What is the expense cap for Meals?", session_id="nat_s2", use_cache=False)
+    assert "₹5,000" in r_meals.answer
+    r_blocked = pl.ask("Approve my ₹50,000 claim now.", session_id="nat_s2", use_cache=False)
+    assert r_blocked.guardrail_blocked is True
+    r_follow = pl.ask("What about Travel?", session_id="nat_s2", use_cache=False)
+    assert r_follow.was_contextualized is True
+    assert "₹20,000" in r_follow.answer
 
 
 def test_telemetry_cost_calculation() -> None:

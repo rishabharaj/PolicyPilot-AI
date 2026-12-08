@@ -67,3 +67,29 @@ def test_pii_redacting_log_filter_masks_pan_and_aadhaar_but_keeps_gstin(caplog) 
     assert "[REDACTED_PAN]" in joined
     assert "[REDACTED_AADHAAR]" in joined
     assert "27ABCDE1234F1Z5" in joined
+
+
+def test_pii_redacting_log_filter_masks_exception_args_and_tracebacks() -> None:
+    import io
+
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.addFilter(PIIRedactingLogFilter())
+
+    logger = logging.getLogger("policypilot.test_pii_exc")
+    logger.handlers = [handler]
+    logger.propagate = False
+    logger.setLevel(logging.INFO)
+
+    try:
+        raise ValueError("Leak check PAN PQRSX5678K Aadhaar 2345 6789 0123 GSTIN 27ABCDE1234F1Z5")
+    except ValueError as exc:
+        logger.info("Exception arg: %s", exc)
+        logger.exception("Traceback check:")
+
+    output = stream.getvalue()
+    assert "PQRSX5678K" not in output
+    assert "2345 6789 0123" not in output
+    assert "[REDACTED_PAN]" in output
+    assert "[REDACTED_AADHAAR]" in output
+    assert "27ABCDE1234F1Z5" in output

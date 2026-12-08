@@ -201,7 +201,10 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.detail || "Request failed");
+        const detailMsg = Array.isArray(data.detail)
+          ? data.detail.map((d) => d.msg || JSON.stringify(d)).join("; ")
+          : data.detail;
+        throw new Error(detailMsg || "Request failed");
       }
       appendAssistantMessage(data);
       renderCitationsDrawer(data.citations || []);
@@ -230,14 +233,23 @@
   });
 
   clearSessionBtn.addEventListener("click", async () => {
-    await fetch(`/api/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
-    chatMessages.replaceChildren();
-    renderCitationsDrawer([]);
-    appendAssistantMessage({
-      answer: "Session memory cleared. Ask a fresh policy question.",
-      citations: [],
-      telemetry: { latency_ms: 0, total_tokens: 0, cost_usd: 0, provider: "system" },
-    });
+    try {
+      const res = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Failed to clear session");
+      chatMessages.replaceChildren();
+      renderCitationsDrawer([]);
+      appendAssistantMessage({
+        answer: "Session memory cleared. Ask a fresh policy question.",
+        citations: [],
+        telemetry: { latency_ms: 0, total_tokens: 0, cost_usd: 0, provider: "system" },
+      });
+    } catch (err) {
+      appendAssistantMessage({
+        answer: `Error clearing session: ${err.message}`,
+        citations: [],
+        telemetry: { latency_ms: 0, total_tokens: 0, cost_usd: 0, provider: "error" },
+      });
+    }
   });
 
   refreshHealth();

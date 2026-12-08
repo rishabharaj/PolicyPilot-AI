@@ -18,12 +18,33 @@ logger = logging.getLogger("policypilot.rag.memory")
 _FOLLOWUP_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"^(what|how)\s+about\b", re.IGNORECASE),
     re.compile(r"^(and\s+)?(what|how)\s+(if|for|about)\b", re.IGNORECASE),
-    re.compile(r"\b(that|it|this|those|these|them|same|above|previous)\b", re.IGNORECASE),
+    re.compile(r"^(?:and\s+)?for\s+(?!example\b)", re.IGNORECASE),
+    re.compile(r"\b(it|that|those|these|them|same|above|previous)\b", re.IGNORECASE),
     re.compile(r"^(is|are|does|do|can|will)\s+(it|that|this|they)\b", re.IGNORECASE),
 )
 
-_TOPIC_KEYWORDS = (
+_EXPENSE_CATEGORIES = (
+    "office supplies",
+    "software & saas",
+    "cloud & infra",
     "meals",
+    "travel",
+    "software",
+    "saas",
+    "cloud",
+    "infra",
+    "hardware",
+)
+
+_STANDALONE_SUBJECT_HINTS = (
+    "po",
+    "purchase order",
+    "gstin",
+    "gst",
+    "itc",
+    "rcm",
+    "meals",
+    "meal",
     "travel",
     "office supplies",
     "software",
@@ -31,15 +52,29 @@ _TOPIC_KEYWORDS = (
     "cloud",
     "infra",
     "hardware",
-    "purchase order",
-    "po",
-    "gstin",
-    "gst",
-    "itc",
-    "emergency",
     "auto-approve",
+    "emergency",
     "reimbursement",
     "receipt",
+    "invoice",
+    "policy",
+    "guide",
+    "slab",
+    "slabs",
+    "threshold",
+    "cap",
+    "caps",
+    "limit",
+    "leave",
+    "salary",
+    "dress",
+    "dog",
+    "pet",
+)
+
+_FULL_QUESTION_START = re.compile(
+    r"^\s*(what|when|where|who|which|why|how|is|are|can|could|does|do|will|would)\b",
+    re.IGNORECASE,
 )
 
 
@@ -93,11 +128,22 @@ def needs_contextualization(query: str, history: list[MemoryMessage]) -> bool:
         return False
     if any(pattern.search(stripped) for pattern in _FOLLOWUP_PATTERNS):
         return True
-    # Very short elliptical query without explicit subject (e.g. "For travel?" / "Above ₹10,000?")
+
+    lower = stripped.lower()
     words = stripped.split()
-    return len(words) <= 5 and not any(
-        kw in stripped.lower() for kw in ("policy", "guide", "slab", "slabs", "threshold")
+    has_standalone_subject = any(
+        re.search(rf"\b{re.escape(hint)}\b", lower) for hint in _STANDALONE_SUBJECT_HINTS
     )
+    if _FULL_QUESTION_START.match(stripped) and has_standalone_subject:
+        return False
+
+    # Bare elliptical fragments without a full question structure (e.g., "Above ₹10,000?", "Travel?")
+    return len(words) <= 4 and not has_standalone_subject
+
+
+def _is_expense_category_phrase(text: str) -> bool:
+    lower = text.lower()
+    return any(re.search(rf"\b{re.escape(cat)}\b", lower) for cat in _EXPENSE_CATEGORIES)
 
 
 def _deterministic_contextualize(query: str, history: list[MemoryMessage]) -> str:
@@ -109,27 +155,44 @@ def _deterministic_contextualize(query: str, history: list[MemoryMessage]) -> st
     prev_user = last_user_msgs[-1].strip()
     q_clean = query.strip()
 
-    # Case 1: "What about travel?" / "How about hardware?" after asking about a policy cap/rule
+    # Case 1: "What about Travel?" / "How about hardware?" / "And for SaaS?"
     swap_match = re.match(
         r"^(?:what|how|and)\s+(?:about|for)\s+(.+?)\??$",
         q_clean,
         flags=re.IGNORECASE,
     )
+    if not swap_match:
+        swap_match = re.match(r"^(?:and\s+)?for\s+(.+?)\??$", q_clean, flags=re.IGNORECASE)
+
     if swap_match:
         new_subject = swap_match.group(1).strip().rstrip("?.")
-        for topic in _TOPIC_KEYWORDS:
-            if re.search(rf"\b{re.escape(topic)}\b", prev_user, flags=re.IGNORECASE):
-                rewritten = re.sub(
-                    rf"\b{re.escape(topic)}\b",
-                    new_subject,
-                    prev_user,
-                    count=1,
-                    flags=re.IGNORECASE,
-                )
-                return rewritten
+        # Only swap expense-category slots when BOTH previous query and new subject are expense categories
+        # and the previous query isn't asking about "all" categories at once.
+        if (
+            _is_expense_category_phrase(new_subject)
+            and not re.search(r"\ball\b.*\bcategories\b|\bcategory\s+caps\b", prev_user, flags=re.IGNORECASE)
+        ):
+            for cat in _EXPENSE_CATEGORIES:
+                if re.search(rf"\b{re.escape(cat)}\b", prev_user, flags=re.IGNORECASE):
+                    return re.sub(
+                        rf"\b{re.escape(cat)}\b",
+                        new_subject,
+                        prev_user,
+                        count=1,
+                        flags=re.IGNORECASE,
+                    )
+
+        # If the follow-up already names a standalone policy subject (e.g. "What about GSTIN above ₹10,000?"),
+        # expand it cleanly into a standalone question without dragging unrelated prior topics.
+        if any(
+            re.search(rf"\b{re.escape(hint)}\b", new_subject.lower())
+            for hint in ("po", "purchase order", "gstin", "gst", "itc", "rcm", "auto-approve", "emergency", "reimbursement", "receipt")
+        ):
+            return f"What is the policy for {new_subject}?"
+
         return f"{q_clean} (Follow-up to: {prev_user})"
 
-    # Case 2: Pronouns / short follow-ups ("Is GSTIN needed for that?", "What if it's ₹10,000?")
+    # Case 2: Pronouns / short follow-ups ("Is it required for ₹10,000?", "What if it's ₹10,001?")
     return f"{q_clean} (Context from previous question: {prev_user})"
 
 

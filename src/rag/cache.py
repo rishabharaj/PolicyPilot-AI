@@ -39,6 +39,33 @@ def normalize_cache_query(query: str) -> str:
     return text
 
 
+def _extract_cache_guards(norm_query: str) -> tuple[tuple[str, ...], frozenset[str]]:
+    """Extract numeric literals and canonical policy subjects to prevent false semantic cache hits."""
+    numbers = tuple(re.findall(r"\b\d+(?:\.\d+)?%?", norm_query))
+
+    canonical_map: tuple[tuple[str, str], ...] = (
+        (r"\bpurchase\s+orders?\b|\bpo\b", "po"),
+        (r"\bgstin\b", "gstin"),
+        (r"\bgst\b|\bgoods\s+and\s+services\s+tax\b", "gst"),
+        (r"\bitc\b|\binput\s+tax\s+credit\b", "itc"),
+        (r"\brcm\b|\breverse\s+charge\b", "rcm"),
+        (r"\bmeals?\b|\bdinner\b|\blunch\b", "meals"),
+        (r"\btravel\b|\bflights?\b|\bhotels?\b", "travel"),
+        (r"\boffice\s+supplies\b", "office_supplies"),
+        (r"\bsoftware\b|\bsaas\b", "saas"),
+        (r"\bcloud\b|\binfra(?:structure)?\b", "cloud"),
+        (r"\bhardware\b|\bmonitors?\b", "hardware"),
+        (r"\bauto[\s-]+approv(?:e|al)\b", "auto_approve"),
+        (r"\bemergency\b", "emergency"),
+        (r"\bsplit(?:ting)?\b", "split"),
+    )
+    subjects: set[str] = set()
+    for pattern, label in canonical_map:
+        if re.search(pattern, norm_query):
+            subjects.add(label)
+    return numbers, frozenset(subjects)
+
+
 def _cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
     if not vec_a or not vec_b or len(vec_a) != len(vec_b):
         return 0.0
@@ -138,9 +165,10 @@ class SQLiteResponseCache:
                 )
 
             if query_embedding:
+                q_nums, q_subjects = _extract_cache_guards(norm_q)
                 rows = conn.execute(
                     """
-                    SELECT embedding_json, response_json
+                    SELECT normalized_query, embedding_json, response_json
                     FROM response_cache
                     WHERE corpus_hash = ? AND provider = ? AND embedding_json IS NOT NULL
                     """,
@@ -150,6 +178,11 @@ class SQLiteResponseCache:
                 best_sim = -1.0
                 best_payload: dict[str, Any] | None = None
                 for row in rows:
+                    c_nums, c_subjects = _extract_cache_guards(str(row["normalized_query"]))
+                    if q_nums != c_nums:
+                        continue
+                    if (q_subjects or c_subjects) and q_subjects != c_subjects:
+                        continue
                     stored_vec = json.loads(row["embedding_json"])
                     sim = _cosine_similarity(query_embedding, stored_vec)
                     if sim > best_sim:

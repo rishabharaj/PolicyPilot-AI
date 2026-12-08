@@ -110,3 +110,29 @@ def test_chat_pii_guardrails_cache_session_and_fallback(tmp_path: Path) -> None:
         ing_resp = client.post("/api/ingest")
         assert ing_resp.status_code == 200
         assert ing_resp.json()["chunk_count"] >= 30
+
+
+def test_startup_reingests_when_corpus_hash_changes(tmp_path: Path) -> None:
+    policies_dir = tmp_path / "policies"
+    generate_all_policies(policies_dir)
+    cfg = Settings(
+        llm_provider="mock",
+        embedding_provider="local",
+        policies_dir=policies_dir,
+        chroma_dir=tmp_path / "chroma",
+        cache_db_path=tmp_path / "cache.db",
+        local_embedder_path=tmp_path / "local_embedder.pkl",
+    )
+    first_res = ingest_policies(settings=cfg, reset_collection=True)
+
+    # Simulate updated policy corpus on disk without manually calling /api/ingest
+    po_pdf = policies_dir / "po_policy.pdf"
+    po_pdf.write_bytes(po_pdf.read_bytes() + b"\n% updated corpus")
+
+    app = create_app(settings=cfg)
+    with TestClient(app) as client:
+        health_res = client.get("/health")
+        assert health_res.status_code == 200
+        data = health_res.json()
+        assert data["corpus_hash"] != first_res.corpus_hash
+        assert data["indexed_chunks"] >= 30
