@@ -36,7 +36,7 @@
 
 ## Live Demo
 
-UI walkthrough recorded in full-screen Google Chrome (`1536×864`) demonstrating interactive Citation Evidence Drawer highlighting, multi-turn follow-up contextualization, SQLite cache hits (`0` LLM tokens, `$0.000000`), PAN masking with valid 15-character GSTIN preservation, prompt-injection & payment refusal guardrails, out-of-scope abstention, and Direct Policy Fallback mode:
+UI walkthrough demonstrating interactive Citation Evidence Drawer highlighting, multi-turn follow-up contextualization, SQLite cache hits (`0` LLM tokens, `$0.000000`), PAN masking with valid 15-character GSTIN preservation, prompt-injection & payment refusal guardrails, out-of-scope abstention, and Direct Policy Fallback mode:
 
 <div align="center">
 
@@ -86,7 +86,7 @@ flowchart LR
 | **Ingestion** | `src/ingestion/` | Column-aware PyMuPDF (`fitz`) extraction preserving `doc`, `section` (`Rule N`, `Appendix N`, `Section X.Y`, `Page N`), `page`, and `source_file`; `900/150` chunking (`414` chunks); batched Gemini embeddings (`<= 80` chunks/call) into provider-isolated Chroma collections. |
 | **Guardrails** | `src/guardrails/` | Regex + boundary-safe PAN (`[REDACTED_PAN]`) and Aadhaar (`[REDACTED_AADHAAR]`) masking without breaking 15-char GSTINs; deterministic injection and read-only action refusal while allowing third-party statutory questions. |
 | **Memory** | `src/rag/memory.py` | Per-session `deque(maxlen=5)` conversation history with follow-up query contextualization prior to cache/retrieval. |
-| **Cache** | `src/rag/cache.py` | SQLite cache (`data/cache.db`) supporting normalized exact matching and cosine semantic matching (`>= 0.96`), invalidated automatically on `corpus_hash` change. |
+| **Cache** | `src/rag/cache.py` | SQLite cache (`data/cache.db`) supporting normalised exact matching and cosine semantic matching (`>= 0.96`), invalidated automatically on `corpus_hash` change. |
 | **Grounding & Fallback** | `src/rag/pipeline.py` | Top-5 retrieval with relevance cutoff, strict grounding prompt, post-generation citation validation, and automatic `fallback_used=True` excerpt rendering on LLM failure. |
 | **Observability** | `src/rag/telemetry.py` | Per-request latency, input/output token counts, and USD cost tracking across `gemini-3.1-flash-lite`, `mock`, and `cache` (`$0.00`). |
 
@@ -101,7 +101,7 @@ All **7 official public PDFs** (`65` pages, `414` indexed chunks) reside in `dat
 | **`gfr2017_expenditure_rules.pdf`** | `GFR 2017 Expenditure` | 15 | 154 | CGA GFR 2017 Ch. 2, Ch. 12 & Appendix 1 — financial prudence (`Rule 21`), lapse of sanctions (`Rule 30`), loss reporting (`Rule 35`), `60-day` T.A. claim window (`Rule 290`), Permanent Advance/Imprest (`Rule 322`). |
 | **`gfr2017_procurement_rules.pdf`** | `GFR 2017 Procurement` | 17 | 129 | CGA GFR 2017 Ch. 6 (`Rules 142–206`) — GeM slabs (`Rule 149`: up to `Rs. 50,000`, `Rs. 50,000–30,00,000`, `> Rs. 30,00,000`), direct purchase (`Rule 154`: `Rs. 25,000`), LPC (`Rule 155`: `Rs. 25,000–2,50,000`), advertised tender (`Rule 161`: `Rs. 25 Lakhs+`), MSE bid security exemption (`Rule 170`), performance security (`Rule 171`). |
 | **`cbic_gst_tax_invoice.pdf`** | `CBIC GST Tax Invoice` | 6 | 36 | CBIC Flyer — `Rs. 200` invoice exemption, `30-day` service invoice limit, `Rs. 50,000` unregistered recipient address rule, credit/debit notes, Bill of Supply, HSN/SAC codes. |
-| **`cbic_gst_input_tax_credit.pdf`** | `CBIC GST ITC` | 3 | 20 | CBIC Flyer — ITC eligibility conditions, **`180-day`** supplier payment reversal rule & re-availment, cross-utilization hierarchy (`IGST -> CGST -> SGST/UTGST`), capital goods/job work. |
+| **`cbic_gst_input_tax_credit.pdf`** | `CBIC GST ITC` | 3 | 20 | CBIC Flyer — ITC eligibility conditions, **`180-day`** supplier payment reversal rule & re-availment, cross-utilisation hierarchy (`IGST -> CGST -> SGST/UTGST`), capital goods/job work. |
 | **`cbic_gst_registration.pdf`** | `CBIC GST Registration` | 3 | 32 | CBIC Flyer — Aggregate turnover limits (`Rs. 20 Lakh` / `Rs. 10 Lakh` Special Category States), compulsory registration (`Section 24`), casual & non-resident taxable persons. |
 | **`cbic_gst_reverse_charge.pdf`** | `CBIC GST Reverse Charge` | 3 | 15 | CBIC Flyer — `Section 9(3)` / `9(4)` notified supplies (GTA, Advocate, Sponsorship, Security), mandatory RCM registration, cash ledger payment (no ITC offset). |
 | **`cbic_gst_igst_act.pdf`** | `CBIC IGST Act` | 18 | 28 | CBIC Flyer — Inter-State vs intra-State supply rules (`Sections 7–8`), place of supply determination, zero-rated export/SEZ supplies (`Section 16`), IGST settlement. |
