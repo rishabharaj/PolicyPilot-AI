@@ -52,41 +52,30 @@ UI walkthrough recorded in full-screen Google Chrome (`1536×864`) demonstrating
 
 ### End-to-End Runtime & RAG Pipeline
 
-```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 24, 'rankSpacing': 30, 'curve': 'basis'}}}%%
-flowchart TB
-    IN["1. POST /api/chat + PII Redactor<br/>Masks PAN/Aadhaar · Keeps GSTIN · Safe Logs"] --> GUARD{"2. Security Guardrail<br/>Allowed?"}
+![PolicyPilot AI End-to-End Runtime & RAG Pipeline](assets/architecture-runtime.svg)
 
-    GUARD -->|"Blocked"| REF["Read-Only Refusal<br/>No payments or approvals"]
-    GUARD -->|"Allowed"| MEM["3. 5-Turn Memory + SQLite Cache<br/>Exact & Cosine >= 0.96"]
+<details>
+<summary>View Stage-by-Stage Details &amp; Mermaid Source</summary>
 
-    MEM -->|"Cache Hit ($0)"| RESP["5. JSON Response + Telemetry<br/>Citations · Tokens · USD · ms"]
-    MEM -->|"Cache Miss"| RET{"4. ChromaDB Top-5 Retrieval<br/>Relevant Match?"}
-
-    RET -->|"Matched"| LLM["Gemini Flash-Lite + Verifier<br/>Enforces Doc / Rule / Page tags"]
-    RET -->|"LLM Error / Toggle"| FALL["Direct Policy Fallback<br/>Renders Top-5 Excerpts"]
-    RET -->|"Out of Scope"| OOS["Grounded Refusal<br/>'Not covered in the policy'"]
-
-    REF --> RESP
-    LLM --> RESP
-    FALL --> RESP
-    OOS --> RESP
-```
-
-**Pipeline Stages at a Glance:**
 1. **Presentation & API (`src/static/`, `src/api/`)**: Built-in glassmorphic Chat UI communicates with `POST /api/chat`, `GET /api/policies`, `GET /health`, and `POST /api/ingest`.
 2. **Privacy & Security (`src/guardrails/`, `src/logging_config.py`)**: Masks PAN/Aadhaar patterns while preserving 15-char GSTINs across user queries, session history, and runtime logs (`PIIRedactingLogFilter`), then blocks prompt-injection and payment/approval coercion.
 3. **Session Memory & Cache (`src/rag/memory.py`, `src/rag/cache.py`)**: Contextualizes follow-ups over a `deque(maxlen=5)` history window and checks `data/cache.db` (exact + `>= 0.96` semantic match, invalidated by `corpus_hash`).
 4. **Vector Retrieval (`src/ingestion/`, ChromaDB)**: Embeds cache misses (`gemini-embedding-001` or `LocalPolicyEmbeddings`) and fetches top-5 chunks from `policypilot_policies_gemini` or `policypilot_policies_local`.
 5. **Grounded Generation & Fallback (`src/rag/pipeline.py`, `src/rag/telemetry.py`)**: Runs `gemini-3.1-flash-lite`, verifies inline `[Doc, Rule/Page]` tags against retrieved metadata, triggers Direct Policy Fallback on timeout/error/toggle, or returns `"not covered in the policy"` when below relevance threshold.
 
+```mermaid
+flowchart LR
+    IN["1. Chat UI & FastAPI<br/>PII Redact + Guardrail"] -->|"Safe"| MEM["2. 5-Turn Memory<br/>+ SQLite Cache"]
+    MEM -->|"Miss"| RET["3. ChromaDB Top-5<br/>Gemini · Local"]
+    RET -->|"Matched"| GEN["4. Gemini + Verifier<br/>or Policy Fallback"]
+    GEN --> OUT["5. Telemetry + JSON<br/>Tokens · USD · ms"]
+```
+
+</details>
+
 ### Official Document Ingestion Pipeline
 
-```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 26, 'rankSpacing': 32}}}%%
-flowchart LR
-    FETCH["1. Official PDFs (65p)<br/>GFR 2017 · CBIC GST"] --> PARSE["2. PyMuPDF + Splitter<br/>900 / 150 (414 Chunks)"] --> VEC[("3. ChromaDB Store<br/>gemini · local · SHA-256 Hash")]
-```
+![PolicyPilot AI Official Document Ingestion Pipeline](assets/architecture-ingestion.svg)
 
 ---
 
@@ -124,7 +113,7 @@ All **7 official public PDFs** (`65` pages, `414` indexed chunks) reside in `dat
 ```text
 PolicyPilot-AI/
 ├── .planning/                  # Spec-driven project vision, requirements, roadmap & state
-├── assets/                     # Full-screen Chrome demo recordings (MP4 & README GIF)
+├── assets/                     # Architecture SVGs & full-screen Chrome demo recordings (MP4/GIF)
 ├── data/
 │   └── policies/               # 7 official Government of India PDFs (GFR 2017 & CBIC GST)
 ├── eval/

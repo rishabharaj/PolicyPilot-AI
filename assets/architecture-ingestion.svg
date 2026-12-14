@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 154" width="960" height="154">
+<defs>
+<linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#070d1a"/><stop offset="100%" stop-color="#0d1729"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="960" height="154" rx="14" fill="url(#bg2)" stroke="#1e293b" stroke-width="1.5"/>
+<text x="22" y="28" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc" text-anchor="start">Official Document Ingestion Pipeline (scripts/fetch_official_policies.py -&gt; src/ingestion/)</text>
+<rect x="22" y="44" width="210" height="92" rx="10" fill="#0d1b2e" stroke="#0284c7" stroke-width="1.3"/>
+<text x="34" y="66" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="10.5" font-weight="700" fill="#38bdf8" text-anchor="start">1. FETCH OFFICIAL PDFs</text>
+<text x="34" y="92" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="12" font-weight="600" fill="#f8fafc" text-anchor="start">cga.nic.in · gstcouncil.gov.in</text>
+<text x="34" y="113" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="11" font-weight="400" fill="#cbd5e1" text-anchor="start">7 public PDFs (65 total pages)</text>
+<rect x="256" y="44" width="210" height="92" rx="10" fill="#10283d" stroke="#0ea5e9" stroke-width="1.3"/>
+<text x="268" y="66" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="10.5" font-weight="700" fill="#38bdf8" text-anchor="start">2. PARSE &amp; HASH</text>
+<text x="268" y="92" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="12" font-weight="600" fill="#f8fafc" text-anchor="start">Column-Aware PyMuPDF (fitz)</text>
+<text x="268" y="113" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="11" font-weight="400" fill="#cbd5e1" text-anchor="start">Rule/Appendix/Page + SHA-256</text>
+<rect x="490" y="44" width="210" height="92" rx="10" fill="#161229" stroke="#7c3aed" stroke-width="1.3"/>
+<text x="502" y="66" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="10.5" font-weight="700" fill="#c084fc" text-anchor="start">3. SPLIT &amp; EMBED</text>
+<text x="502" y="92" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="12" font-weight="600" fill="#f8fafc" text-anchor="start">chunk_size=900 · overlap=150</text>
+<text x="502" y="113" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="11" font-weight="400" fill="#cbd5e1" text-anchor="start">414 chunks · batches &lt;= 80</text>
+<rect x="724" y="44" width="214" height="92" rx="10" fill="#0b2620" stroke="#10b981" stroke-width="1.3"/>
+<text x="736" y="66" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="10.5" font-weight="700" fill="#34d399" text-anchor="start">4. CHROMADB INDEX</text>
+<text x="736" y="92" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="12" font-weight="600" fill="#f8fafc" text-anchor="start">policypilot_policies_gemini</text>
+<text x="736" y="113" font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="11" font-weight="400" fill="#cbd5e1" text-anchor="start">policypilot_policies_local</text>
+<path d="M 232 90 L 250 90" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="255,90 249.5,86.4 249.5,93.6" fill="#38bdf8"/>
+<path d="M 466 90 L 484 90" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="489,90 483.5,86.4 483.5,93.6" fill="#38bdf8"/>
+<path d="M 700 90 L 718 90" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="723,90 717.5,86.4 717.5,93.6" fill="#38bdf8"/>
+</svg>
