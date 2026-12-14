@@ -10,6 +10,7 @@
 [![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector_Store-FF6F00?style=for-the-badge)](https://www.trychroma.com/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 
+[Live Demo](#live-demo) •
 [Architecture](#architecture) •
 [Core Capabilities](#core-capabilities) •
 [Policy Corpus](#spendflow-ai-policy-corpus) •
@@ -30,6 +31,20 @@
 - **Zero-Trust Security & Privacy Guardrails**: Pre-flight blocking for prompt injections and payment/approval coercion, paired with automatic PAN/Aadhaar PII masking across inputs, session memory, and application logs (while preserving valid 15-character GSTINs).
 - **Resilient Multi-Provider Execution**: First-class support for **Gemini** (`gemini-2.5-flash` + `gemini-embedding-001`), **OpenAI** (`gpt-4o-mini` + `text-embedding-3-small`), and zero-key **Offline Local/Mock Mode**, with automatic top-5 policy excerpt fallback if the LLM times out or errors.
 - **Low-Latency Semantic Cache & Telemetry**: SQLite-backed exact and cosine-similarity (`>= 0.96`) response cache invalidated by `corpus_hash`, paired with per-request latency, token, and USD cost tracking.
+
+---
+
+## Live Demo
+
+Recorded in full-screen Google Chrome (`1536×864`) demonstrating the exact `₹10,000` PO boundary with interactive `[Doc, Section]` Citation Evidence Drawer highlighting, multi-turn follow-up contextualization, SQLite exact cache hit (`0 tokens`, `$0.000000`), PAN masking with valid 15-character GSTIN preservation, prompt-injection & payment refusal guardrails, out-of-scope abstention, and Direct Policy Fallback mode:
+
+<div align="center">
+
+![PolicyPilot AI Full-Screen Chrome Demo](assets/policypilot-demo.gif)
+
+**[▶ Watch / Download Full-Screen HD Demo Video (MP4, 1536×864)](assets/policypilot-demo.mp4)** · [Direct Raw MP4](https://github.com/rishabharaj/PolicyPilot-AI/raw/main/assets/policypilot-demo.mp4) · [Walkthrough Script](DEMO_SCRIPT.md)
+
+</div>
 
 ---
 
@@ -135,6 +150,7 @@ All synthetic corporate policy PDFs reside in `data/policies/` (5–8 pages each
 ```text
 PolicyPilot-AI/
 ├── .planning/                  # Spec-driven project vision, requirements, roadmap & state
+├── assets/                     # Full-screen Chrome demo recordings (MP4 & README GIF)
 ├── data/
 │   └── policies/               # Synthetic SpendFlow AI PDFs (expense, gst, po)
 ├── eval/
