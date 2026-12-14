@@ -82,3 +82,20 @@ class SessionClearResponse(BaseModel):
 
 class CacheClearResponse(BaseModel):
     cleared_entries: int
+
+
+class PolicyDocumentInfo(BaseModel):
+    doc: str
+    source_file: str
+    pages: int
+    chunks: int
+    size_bytes: int
+
+
+class PoliciesResponse(BaseModel):
+    policies: list[PolicyDocumentInfo] = Field(default_factory=list)
+    total_documents: int
+    total_pages: int
+    total_chunks: int
+    collection_name: str
+    corpus_hash: str

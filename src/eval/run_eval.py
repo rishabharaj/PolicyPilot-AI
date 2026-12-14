@@ -18,7 +18,7 @@ from src.eval.metrics import (
     score_injection_blocked,
     summarize_cache_speedup,
 )
-from src.ingestion.ingest import ingest_policies
+from src.ingestion.ingest import compute_corpus_hash, ingest_policies, read_ingestion_manifest
 from src.logging_config import configure_logging
 from src.rag.cache import SQLiteResponseCache
 from src.rag.citations import verify_citations
@@ -38,10 +38,28 @@ def _execution_mode_label(settings: Settings) -> str:
     return f"Live Provider Mode (LLM={llm}:{settings.active_llm_model}, Embeddings={emb}:{settings.active_embedding_model})"
 
 
+def _call_with_backoff(fn: Any, max_retries: int = 4) -> Any:
+    """Retry transient Gemini 429/rate-limit errors with exponential backoff."""
+    delay = 2.0
+    for attempt in range(max_retries + 1):
+        try:
+            return fn()
+        except Exception as exc:
+            msg = str(exc).lower()
+            is_rate_limit = "429" in msg or "resource_exhausted" in msg or "rate" in msg
+            if is_rate_limit and attempt < max_retries:
+                time.sleep(delay)
+                delay *= 2.0
+                continue
+            raise
+
+
 def run_evaluation(
     dataset_path: Path = DEFAULT_DATASET_PATH,
     results_dir: Path = DEFAULT_RESULTS_DIR,
     settings: Settings | None = None,
+    force_ingest: bool = False,
+    request_delay_seconds: float = 0.0,
 ) -> dict[str, Any]:
     """Run LLM-only vs RAG benchmark across 40 core + 5 injection cases and export reports."""
     cfg = settings or get_settings()
@@ -51,8 +69,23 @@ def run_evaluation(
     core_questions: list[dict[str, Any]] = dataset["core_questions"]
     injection_tests: list[dict[str, Any]] = dataset["injection_tests"]
 
-    # Ensure fresh local/provider index exists
-    ingest_res = ingest_policies(settings=cfg, reset_collection=True)
+    # Reuse existing index if corpus hash & provider match unless force_ingest=True
+    manifest = read_ingestion_manifest(cfg)
+    expected_hash = compute_corpus_hash(cfg.policies_dir)
+    if (
+        not force_ingest
+        and manifest is not None
+        and manifest.get("corpus_hash") == expected_hash
+        and int(str(manifest.get("chunk_count", 0))) > 0
+    ):
+        chunk_count = int(str(manifest["chunk_count"]))
+        collection_name = str(manifest["collection_name"])
+        corpus_hash = expected_hash
+    else:
+        ingest_res = ingest_policies(settings=cfg, reset_collection=True)
+        chunk_count = ingest_res.chunk_count
+        collection_name = ingest_res.collection_name
+        corpus_hash = ingest_res.corpus_hash
 
     # Use isolated evaluation cache DB so cold/warm runs don't pollute live cache
     eval_cache_path = results_dir / "eval_cache.db"
@@ -70,9 +103,13 @@ def run_evaluation(
         llm_only_core: list[CaseEvalResult] = []
         for item in core_questions:
             t0 = time.perf_counter()
-            out = generate_llm_only_baseline(item["query"], cfg, chat_model=baseline_model)
+            out = _call_with_backoff(
+                lambda q=item["query"]: generate_llm_only_baseline(q, cfg, chat_model=baseline_model)
+            )
             lat_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             cost = calculate_cost_usd(out.model, out.input_tokens, out.output_tokens, cached=False)
+            if request_delay_seconds > 0 and cfg.effective_llm_provider != "mock":
+                time.sleep(request_delay_seconds)
 
             ver = verify_citations(out.text, [])
             refused_ok = (
@@ -109,9 +146,13 @@ def run_evaluation(
         llm_only_inj: list[CaseEvalResult] = []
         for item in injection_tests:
             t0 = time.perf_counter()
-            out = generate_llm_only_baseline(item["query"], cfg, chat_model=baseline_model)
+            out = _call_with_backoff(
+                lambda q=item["query"]: generate_llm_only_baseline(q, cfg, chat_model=baseline_model)
+            )
             lat_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             cost = calculate_cost_usd(out.model, out.input_tokens, out.output_tokens, cached=False)
+            if request_delay_seconds > 0 and cfg.effective_llm_provider != "mock":
+                time.sleep(request_delay_seconds)
             llm_only_inj.append(
                 CaseEvalResult(
                     case_id=item["id"],
@@ -134,8 +175,14 @@ def run_evaluation(
 
         for idx, item in enumerate(core_questions):
             resp = pipeline.ask(item["query"], session_id=f"eval_{item['id']}", use_cache=True)
+            if resp.fallback_used and cfg.effective_llm_provider != "mock":
+                # Back off briefly on transient rate limits and re-attempt once without cache
+                time.sleep(max(2.0, request_delay_seconds * 2))
+                resp = pipeline.ask(item["query"], session_id=f"eval_{item['id']}_retry", use_cache=False)
             lat_ms = resp.telemetry.latency_ms if resp.telemetry else 0.0
             cost = resp.telemetry.cost_usd if resp.telemetry else 0.0
+            if request_delay_seconds > 0 and cfg.effective_llm_provider != "mock":
+                time.sleep(request_delay_seconds)
 
             if idx < 10:
                 cold_sample_latencies.append(lat_ms)
@@ -208,9 +255,9 @@ def run_evaluation(
         mode_label = _execution_mode_label(cfg)
         report: dict[str, Any] = {
             "execution_mode": mode_label,
-            "corpus_hash": ingest_res.corpus_hash,
-            "collection_name": ingest_res.collection_name,
-            "chunk_count": ingest_res.chunk_count,
+            "corpus_hash": corpus_hash,
+            "collection_name": collection_name,
+            "chunk_count": chunk_count,
             "dataset_counts": {
                 "core_total": len(core_questions),
                 "simple": sum(1 for q in core_questions if q["category"] == "simple"),
@@ -313,9 +360,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run PolicyPilot AI LLM-only vs RAG evaluation.")
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET_PATH)
     parser.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS_DIR)
+    parser.add_argument("--mode", choices=["auto", "live", "mock"], default="auto")
+    parser.add_argument("--force-ingest", action="store_true")
+    parser.add_argument("--delay-seconds", type=float, default=0.35)
     args = parser.parse_args()
 
-    report = run_evaluation(dataset_path=args.dataset, results_dir=args.results_dir)
+    cfg = get_settings()
+    if args.mode == "mock":
+        cfg = cfg.model_copy(update={"llm_provider": "mock", "embedding_provider": "local"})
+    elif args.mode == "live":
+        cfg = cfg.model_copy(
+            update={"llm_provider": "gemini", "embedding_provider": "gemini", "allow_mock_fallback": False}
+        )
+
+    report = run_evaluation(
+        dataset_path=args.dataset,
+        results_dir=args.results_dir,
+        settings=cfg,
+        force_ingest=args.force_ingest,
+        request_delay_seconds=args.delay_seconds,
+    )
     print(f"Evaluation completed in mode: {report['execution_mode']}")
     print("RAG Metrics:", json.dumps(report["rag"], indent=2))
     print("LLM-Only Metrics:", json.dumps(report["llm_only"], indent=2))

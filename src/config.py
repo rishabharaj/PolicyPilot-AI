@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-LLMProviderName = Literal["gemini", "openai", "mock"]
-EmbeddingProviderName = Literal["gemini", "openai", "local"]
+LLMProviderName = Literal["gemini", "mock"]
+EmbeddingProviderName = Literal["gemini", "local"]
 
 
 class Settings(BaseSettings):
@@ -32,13 +33,8 @@ class Settings(BaseSettings):
 
     # Gemini
     gemini_api_key: str = Field(default="")
-    gemini_model: str = Field(default="gemini-2.5-flash")
+    gemini_model: str = Field(default="gemini-3.1-flash-lite")
     gemini_embedding_model: str = Field(default="gemini-embedding-001")
-
-    # OpenAI
-    openai_api_key: str = Field(default="")
-    openai_model: str = Field(default="gpt-4o-mini")
-    openai_embedding_model: str = Field(default="text-embedding-3-small")
 
     # Retrieval & RAG Tuning
     chunk_size: int = Field(default=900, ge=100)
@@ -58,6 +54,14 @@ class Settings(BaseSettings):
     log_level: str = Field(default="INFO")
     llm_timeout_seconds: float = Field(default=30.0, gt=0.0)
 
+    @model_validator(mode="after")
+    def _fallback_google_api_key(self) -> Settings:
+        if not self.gemini_api_key.strip():
+            env_google_key = os.environ.get("GOOGLE_API_KEY", "").strip()
+            if env_google_key:
+                self.gemini_api_key = env_google_key
+        return self
+
     @property
     def effective_llm_provider(self) -> LLMProviderName:
         """Resolve runtime LLM provider, falling back to mock when key is missing and allowed."""
@@ -68,14 +72,6 @@ class Settings(BaseSettings):
                 return "mock"
             raise ValueError(
                 "LLM_PROVIDER=gemini requires GEMINI_API_KEY when ALLOW_MOCK_FALLBACK=false."
-            )
-        if self.llm_provider == "openai":
-            if self.openai_api_key.strip():
-                return "openai"
-            if self.allow_mock_fallback:
-                return "mock"
-            raise ValueError(
-                "LLM_PROVIDER=openai requires OPENAI_API_KEY when ALLOW_MOCK_FALLBACK=false."
             )
         return "mock"
 
@@ -90,14 +86,6 @@ class Settings(BaseSettings):
             raise ValueError(
                 "EMBEDDING_PROVIDER=gemini requires GEMINI_API_KEY when ALLOW_MOCK_FALLBACK=false."
             )
-        if self.embedding_provider == "openai":
-            if self.openai_api_key.strip():
-                return "openai"
-            if self.allow_mock_fallback:
-                return "local"
-            raise ValueError(
-                "EMBEDDING_PROVIDER=openai requires OPENAI_API_KEY when ALLOW_MOCK_FALLBACK=false."
-            )
         return "local"
 
     @property
@@ -105,8 +93,6 @@ class Settings(BaseSettings):
         provider = self.effective_llm_provider
         if provider == "gemini":
             return self.gemini_model
-        if provider == "openai":
-            return self.openai_model
         return "mock"
 
     @property
@@ -114,8 +100,6 @@ class Settings(BaseSettings):
         provider = self.effective_embedding_provider
         if provider == "gemini":
             return self.gemini_embedding_model
-        if provider == "openai":
-            return self.openai_embedding_model
         return "local-tfidf-svd"
 
     def get_chroma_collection_name(

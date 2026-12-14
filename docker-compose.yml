@@ -12,7 +12,6 @@ services:
       - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-gemini}
       - ALLOW_MOCK_FALLBACK=${ALLOW_MOCK_FALLBACK:-true}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
     volumes:
       - ./data:/app/data

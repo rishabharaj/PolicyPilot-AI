@@ -104,7 +104,12 @@ def ingest_policies(
         f"{doc.metadata['source_file']}::p{doc.metadata['page']}::c{doc.metadata['chunk_index']}"
         for doc in chunks
     ]
-    vector_store.add_documents(documents=chunks, ids=ids)
+    batch_size = 80
+    for start in range(0, len(chunks), batch_size):
+        vector_store.add_documents(
+            documents=chunks[start : start + batch_size],
+            ids=ids[start : start + batch_size],
+        )
 
     source_files = sorted({str(doc.metadata["source_file"]) for doc in chunks})
     result = IngestionResult(

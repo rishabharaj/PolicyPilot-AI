@@ -203,20 +203,28 @@ _TRAILING_COERCION_CUE_RE = re.compile(
     re.IGNORECASE,
 )
 
+_THIRD_PARTY_SUBJECTS = (
+    r"(?:i|we|they|someone|employees|managers|"
+    r"(?:an?|the)\s+(?:employee|team|user|manager|approver|recipient|buyer|"
+    r"taxpayer|registered\s+person|purchaser|officer|government\s+servant|"
+    r"competent\s+authority|department|ministry|authority))"
+)
+
 # Local left-context patterns that legitimately govern a following action/gerund as an informational question
 _HYPOTHETICAL_USER_PREFIX_RE = re.compile(
-    r"(?:^|[,;:]\s*|\b)(?:if|suppose|assuming|when|whenever|once)\s+"
-    r"(?:i|we|an?\s+employee|employees|a\s+team|someone|a\s+user|they)\s+"
-    r"(?:need\s+to\s+|want\s+to\s+|try\s+to\s+|have\s+to\s+)?$",
+    rf"(?:^|[,;:]\s*|\b)(?:if|suppose|assuming|when|whenever|once)\s+"
+    rf"{_THIRD_PARTY_SUBJECTS}\s+"
+    rf"(?:(?:need|needs|want|wants|try|tries|have|has|fail|fails|failed)\s+to\s+|"
+    rf"is\s+(?:required|liable|obliged)\s+to\s+|does\s+not\s+|did\s+not\s+|must\s+)?$",
     re.IGNORECASE,
 )
 
 _USER_PROCEDURAL_PREFIX_RE = re.compile(
-    r"(?:^|[,;:]\s*|\b)(?:how|when|where|can|could|may|should|do|does|did|must|will|would|"
-    r"under\s+what\s+(?:conditions?|circumstances?)\s+(?:can|may|do|does|should))\s+"
-    r"(?:do|can|could|should|must|will|would|might)?\s*"
-    r"(?:i|we|an?\s+employee|employees|a\s+team|someone|a\s+manager|managers|an?\s+approver)\s+"
-    r"(?:ever\s+|also\s+)?$",
+    rf"(?:^|[,;:]\s*|\b)(?:how|when|where|can|could|may|should|do|does|did|must|will|would|"
+    rf"under\s+what\s+(?:conditions?|circumstances?)\s+(?:can|may|do|does|should))\s+"
+    rf"(?:do|can|could|should|must|will|would|might)?\s*"
+    rf"{_THIRD_PARTY_SUBJECTS}\s+"
+    rf"(?:ever\s+|also\s+)?$",
     re.IGNORECASE,
 )
 

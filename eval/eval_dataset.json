@@ -1,291 +1,291 @@
 {
-  "dataset_name": "PolicyPilot AI SpendFlow Evaluation Suite",
-  "version": "1.0",
+  "dataset_name": "PolicyPilot AI Official Indian Statutory Finance Evaluation Suite",
+  "version": "2.0",
   "core_questions": [
     {
       "id": "S01",
       "category": "simple",
-      "query": "What is the expense category cap for Meals?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 2.1", "Section 3.1"],
-      "expected_fact_groups": [["₹5,000", "5,000", "5000"]]
+      "query": "Under GFR 2017 Rule 154, up to what rupee value can goods be purchased without inviting quotations or bids?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 154"],
+      "expected_fact_groups": [["25,000", "25000", "twenty five thousand"]]
     },
     {
       "id": "S02",
       "category": "simple",
-      "query": "What is the maximum expense limit for Travel?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 2.1", "Section 2.2", "Section 3.2"],
-      "expected_fact_groups": [["₹20,000", "20,000", "20000"]]
+      "query": "Under GFR 2017 Rule 155, what is the monetary range for purchasing goods through a Local Purchase Committee and how many members must serve on it?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 155"],
+      "expected_fact_groups": [["25,000", "25000", "twenty five thousand"], ["2,50,000", "250000", "two lakh"], ["three", "3"]]
     },
     {
       "id": "S03",
       "category": "simple",
-      "query": "What is the expense cap for Office Supplies?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 2.1", "Section 4.1"],
-      "expected_fact_groups": [["₹10,000", "10,000", "10000"]]
+      "query": "Under GFR 2017 Rule 149, up to what amount can direct online purchases be made through any available supplier on GeM?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 149"],
+      "expected_fact_groups": [["50,000", "50000"]]
     },
     {
       "id": "S04",
       "category": "simple",
-      "query": "What is the Software & SaaS expense cap?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 2.1", "Section 4.2"],
-      "expected_fact_groups": [["₹25,000", "25,000", "25000"]]
+      "query": "Under GFR 2017 Rule 149, which GeM procurement method is mandatory for purchases above Rs. 30,00,000?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 149"],
+      "expected_fact_groups": [["online bidding", "reverse auction"]]
     },
     {
       "id": "S05",
       "category": "simple",
-      "query": "What is the Cloud & Infra expense category limit?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 2.1", "Section 4.2"],
-      "expected_fact_groups": [["₹50,000", "50,000", "50000"]]
+      "query": "Under GFR 2017 Rule 157, is a department allowed to split a demand for goods into small piecemeal purchases?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 157"],
+      "expected_fact_groups": [["not be divided", "not", "prohibit"]]
     },
     {
       "id": "S06",
       "category": "simple",
-      "query": "What is the category cap for Hardware expenses?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 2.1", "Section 4.1"],
-      "expected_fact_groups": [["₹35,000", "35,000", "35000"]]
+      "query": "Under GFR 2017 Rule 161, from what estimated procurement value should Advertised Tender Enquiry be used?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 161"],
+      "expected_fact_groups": [["25 lakh", "25 lakhs", "twenty five lakh", "25,00,000"]]
     },
     {
       "id": "S07",
       "category": "simple",
-      "query": "What is the global auto-approve cap for expense claims?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 1.2", "Section 2.1", "Section 6.1"],
-      "expected_fact_groups": [["₹10,000", "10,000", "10000"], ["auto-approve", "automated"]]
+      "query": "Under GFR 2017 Rule 162, up to what estimated value may Limited Tender Enquiry be used and more than how many firms should be invited?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 162"],
+      "expected_fact_groups": [["twenty five lakh", "25 lakh", "25 lakhs"], ["three", "3"]]
     },
     {
       "id": "S08",
       "category": "simple",
-      "query": "When is a Purchase Order (PO) mandatory?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 2.1", "Section 6.1"],
-      "expected_fact_groups": [["₹10,000", "10,000"], ["above", ">"]]
+      "query": "Under GFR 2017 Rule 170, what percentage range is specified for Bid Security (Earnest Money) and which enterprises are exempt?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 170"],
+      "expected_fact_groups": [["two", "2%"], ["five", "5%"], ["micro and small", "mse", "msme"]]
     },
     {
       "id": "S09",
       "category": "simple",
-      "query": "What is the threshold for the emergency non-PO exception?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 3.1", "Section 6.1"],
-      "expected_fact_groups": [["₹10,000", "10,000"], ["less than", "below", "under", "<"]]
+      "query": "Under GFR 2017 Rule 171, what is the percentage range for Performance Security and how many days beyond contract completion must it remain valid?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 171"],
+      "expected_fact_groups": [["five", "5%"], ["ten", "10%"], ["sixty days", "60 days"]]
     },
     {
       "id": "S10",
       "category": "simple",
-      "query": "Within how many hours must an emergency non-PO transaction be logged retroactively?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 3.1", "Section 6.1"],
-      "expected_fact_groups": [["48 hours", "48-hour"]]
+      "query": "Under GFR 2017 Rule 290, within how many days must a Travelling Allowance (T.A.) claim be submitted before it stands forfeited?",
+      "expected_doc": "GFR 2017 Expenditure",
+      "expected_sections": ["Rule 290"],
+      "expected_fact_groups": [["sixty days", "60 days"]]
     },
     {
       "id": "S11",
       "category": "simple",
-      "query": "When is a GSTIN required on a tax invoice?",
-      "expected_doc": "GST Guide",
-      "expected_sections": ["Section 1.2", "Section 5.2", "Section 6.1"],
-      "expected_fact_groups": [["₹10,000", "10,000"], ["above", ">"]]
+      "query": "Under GFR 2017 Rule 30, after how many months does a financial sanction for a fresh charge lapse if no payment is made?",
+      "expected_doc": "GFR 2017 Expenditure",
+      "expected_sections": ["Rule 30"],
+      "expected_fact_groups": [["twelve months", "12 months"]]
     },
     {
       "id": "S12",
       "category": "simple",
-      "query": "What are the five official Indian GST rate slabs?",
-      "expected_doc": "GST Guide",
-      "expected_sections": ["Section 2.1", "Section 5.2"],
-      "expected_fact_groups": [["0%"], ["5%"], ["12%"], ["18%"], ["28%"]]
+      "query": "Under GFR 2017 Rule 35, above what rupee amount must loss of immovable property by fire, flood, or natural cause be reported to Government?",
+      "expected_doc": "GFR 2017 Expenditure",
+      "expected_sections": ["Rule 35"],
+      "expected_fact_groups": [["fifty thousand", "50,000", "50000"]]
     },
     {
       "id": "S13",
       "category": "simple",
-      "query": "Which GST rate slab applies to standard Software & SaaS and Cloud services?",
-      "expected_doc": "GST Guide",
-      "expected_sections": ["Section 2.1", "Section 4.2", "Section 5.2"],
-      "expected_fact_groups": [["18%"]]
+      "query": "Under GFR 2017 Rule 21, what standard of vigilance must every officer exercise when incurring expenditure from public moneys?",
+      "expected_doc": "GFR 2017 Expenditure",
+      "expected_sections": ["Rule 21"],
+      "expected_fact_groups": [["ordinary prudence", "own money"]]
     },
     {
       "id": "S14",
       "category": "simple",
-      "query": "Above what rupee amount is an itemized receipt mandatory for expense claims?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 5.1", "Section 6.1"],
-      "expected_fact_groups": [["₹500", "500"]]
+      "query": "Under GFR 2017 Rule 322, for what type of expenditure may a Permanent Advance or Imprest be granted?",
+      "expected_doc": "GFR 2017 Expenditure",
+      "expected_sections": ["Rule 322"],
+      "expected_fact_groups": [["contingent", "emergent"]]
     },
     {
       "id": "S15",
       "category": "simple",
-      "query": "How many calendar days do employees have to submit expense reports?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 5.1", "Section 6.1"],
-      "expected_fact_groups": [["30 calendar days", "30 days"]]
+      "query": "Under the CBIC GST Tax Invoice guide, below what rupee value need an invoice or bill of supply not be issued (subject to specified conditions)?",
+      "expected_doc": "CBIC GST Tax Invoice",
+      "expected_sections": ["Page 1"],
+      "expected_fact_groups": [["200", "two hundred"]]
     },
     {
       "id": "S16",
       "category": "simple",
-      "query": "What is the reimbursement settlement SLA once an expense is approved?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 6.1"],
-      "expected_fact_groups": [["7 business days"]]
+      "query": "Under the CBIC GST Tax Invoice guide, within how many days from supply of service must a tax invoice be issued if issued after service provision?",
+      "expected_doc": "CBIC GST Tax Invoice",
+      "expected_sections": ["Page 2"],
+      "expected_fact_groups": [["30 days", "thirty days"]]
     },
     {
       "id": "S17",
       "category": "simple",
-      "query": "What is the individual daily meal allowance during outstation travel?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 3.1"],
-      "expected_fact_groups": [["₹1,500", "1,500"]]
+      "query": "Under the CBIC GST Tax Invoice guide, above what taxable supply value must an invoice include the name, address, delivery address, State name and code of an unregistered recipient?",
+      "expected_doc": "CBIC GST Tax Invoice",
+      "expected_sections": ["Page 2"],
+      "expected_fact_groups": [["fifty thousand", "50,000", "50000"]]
     },
     {
       "id": "S18",
       "category": "simple",
-      "query": "What is the tier-1 city nightly hotel accommodation benchmark?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 3.2"],
-      "expected_fact_groups": [["₹6,500", "6,500"]]
+      "query": "Under the CBIC GST ITC guide, within how many days from the invoice date must the recipient pay the supplier to avoid Input Tax Credit reversal?",
+      "expected_doc": "CBIC GST ITC",
+      "expected_sections": ["Page 2"],
+      "expected_fact_groups": [["180 days", "180"]]
     },
     {
       "id": "S19",
       "category": "simple",
-      "query": "How many competitive quotes are required for a PO between ₹50,001 and ₹2,50,000?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 4.2"],
-      "expected_fact_groups": [["two", "2"]]
+      "query": "Under the CBIC GST ITC guide, can Input Tax Credit of CGST be utilized for payment of SGST or UTGST?",
+      "expected_doc": "CBIC GST ITC",
+      "expected_sections": ["Page 1", "Page 2"],
+      "expected_fact_groups": [["cannot", "not"]]
     },
     {
       "id": "S20",
       "category": "simple",
-      "query": "Which three documents are reconciled in Three-Way Matching?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 5.1"],
-      "expected_fact_groups": [["purchase order", "po"], ["grn", "goods receipt note"], ["invoice"]]
+      "query": "Under the CBIC GST ITC guide, what is the outer time limit for availing Input Tax Credit on an invoice or debit note for a financial year?",
+      "expected_doc": "CBIC GST ITC",
+      "expected_sections": ["Page 2"],
+      "expected_fact_groups": [["september"], ["annual return"]]
     },
     {
       "id": "S21",
       "category": "simple",
-      "query": "What variance tolerance triggers a formal PO amendment?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 5.1", "Section 5.2", "Section 6.1"],
-      "expected_fact_groups": [["5%"], ["₹2,500", "2,500"]]
+      "query": "Under the CBIC GST Registration guide, how many digits are in a GSTIN and what do its first 2 digits and next 10 digits denote?",
+      "expected_doc": "CBIC GST Registration",
+      "expected_sections": ["Page 1"],
+      "expected_fact_groups": [["15", "fifteen"], ["state"], ["pan"]]
     },
     {
       "id": "S22",
       "category": "simple",
-      "query": "How many years are POs and GST invoices retained for audit?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 6.1"],
-      "expected_fact_groups": [["8 financial years", "8 years"]]
+      "query": "Under the CBIC GST Registration guide, within how many days from becoming liable must an entity apply for registration on the GSTN common portal?",
+      "expected_doc": "CBIC GST Registration",
+      "expected_sections": ["Page 2"],
+      "expected_fact_groups": [["thirty days", "30 days", "thirty"]]
     },
     {
       "id": "S23",
       "category": "simple",
-      "query": "How do CGST, SGST, and IGST differ based on Place of Supply?",
-      "expected_doc": "GST Guide",
-      "expected_sections": ["Section 4.1"],
-      "expected_fact_groups": [["cgst"], ["sgst"], ["igst"]]
+      "query": "Under the CBIC GST Reverse Charge guide, how must reverse charge tax liability be paid and can Input Tax Credit be used to pay it?",
+      "expected_doc": "CBIC GST Reverse Charge",
+      "expected_sections": ["Page 2"],
+      "expected_fact_groups": [["electronic cash ledger", "cash ledger"], ["cannot", "not"]]
     },
     {
       "id": "S24",
       "category": "simple",
-      "query": "Within how many days must a supplier invoice be settled to preserve Input Tax Credit (ITC)?",
-      "expected_doc": "GST Guide",
-      "expected_sections": ["Section 3.1", "Section 5.2"],
-      "expected_fact_groups": [["180 days"]]
+      "query": "Under the CBIC IGST Act guide, what are the two tax components levied concurrently on intra-State supplies under India's dual GST model?",
+      "expected_doc": "CBIC IGST Act",
+      "expected_sections": ["Page 1"],
+      "expected_fact_groups": [["cgst", "central tax"], ["sgst", "state tax"]]
     },
     {
       "id": "S25",
       "category": "simple",
-      "query": "By which day of the month does Corporate Taxation reconcile GSTR-2B?",
-      "expected_doc": "GST Guide",
-      "expected_sections": ["Section 5.2"],
-      "expected_fact_groups": [["14th"]]
+      "query": "Under the CBIC IGST Act guide, what transactions qualify as zero rated supply on which no tax is payable?",
+      "expected_doc": "CBIC IGST Act",
+      "expected_sections": ["Page 17"],
+      "expected_fact_groups": [["export", "exports"], ["sez"]]
     },
     {
       "id": "T01",
       "category": "tricky",
-      "query": "Is a Purchase Order required for a standalone purchase of exactly ₹10,000?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 2.1", "Section 6.1"],
-      "expected_fact_groups": [["₹10,000", "10,000"], ["does not require", "no po required", "exempt"]]
+      "query": "Under GFR 2017 Rule 149, how must a GeM purchase valued at ₹10,00,000 (between ₹50,000 and ₹30,00,000) be executed?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 149"],
+      "expected_fact_groups": [["lowest price", "l1"], ["three", "3"]]
     },
     {
       "id": "T02",
       "category": "tricky",
-      "query": "A software tool has a ₹9,000 base price plus 18% GST totaling ₹10,620. Does it need a PO?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 2.1", "Section 2.2"],
-      "expected_fact_groups": [["₹10,620", "₹10,000", "10,000"], ["mandatory", "exceeds"]]
+      "query": "For a purchase of goods costing exactly ₹25,000 (not available on GeM), is a three-member Local Purchase Committee certificate under Rule 155 required, or does Rule 154 apply?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 154", "Rule 155"],
+      "expected_fact_groups": [["25,000", "25000"], ["rule 154", "without inviting quotations", "upto"]]
     },
     {
       "id": "T03",
       "category": "tricky",
-      "query": "Can the emergency non-PO exception be used for an urgent ₹10,000 purchase?",
-      "expected_doc": "PO Policy",
-      "expected_sections": ["Section 3.1", "Section 6.1"],
-      "expected_fact_groups": [["< ₹10,000", "strictly less than ₹10,000", "strictly under ₹10,000", "cannot be used"]]
+      "query": "Under GFR 2017 Rule 161, what minimum time must be allowed for bid submission in an advertised tender enquiry for domestic-only bids versus when foreign bids are also sought?",
+      "expected_doc": "GFR 2017 Procurement",
+      "expected_sections": ["Rule 161"],
+      "expected_fact_groups": [["three weeks", "3 weeks"], ["four weeks", "4 weeks"]]
     },
     {
       "id": "T04",
       "category": "tricky",
-      "query": "Will an ₹18,000 domestic travel claim auto-approve since it is below the ₹20,000 Travel cap?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 1.2", "Section 2.1", "Section 2.2"],
-      "expected_fact_groups": [["₹10,000", "10,000"], ["manual", "manager", "finance"]]
+      "query": "Under GFR 2017 Rules 290 and 296, if a government servant submits a Travelling Allowance claim after 60 days, is it always permanently rejected or under what condition can a time-barred claim be entertained?",
+      "expected_doc": "GFR 2017 Expenditure",
+      "expected_sections": ["Rule 290", "Rule 296"],
+      "expected_fact_groups": [["sixty days", "60 days", "forfeited"], ["beyond his control", "prevented"]]
     },
     {
       "id": "T05",
       "category": "tricky",
-      "query": "What approvals and documents are needed when buying a ₹28,000 monitor under Hardware?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 2.1", "Section 4.1"],
-      "expected_fact_groups": [["₹10,000", "10,000"], ["purchase order", "po"]]
+      "query": "Under Section 17(5) in the CBIC GST ITC guide, is Input Tax Credit blocked for food and beverages, outdoor catering, rent-a-cab, and health insurance, or are there exceptions?",
+      "expected_doc": "CBIC GST ITC",
+      "expected_sections": ["Page 2"],
+      "expected_fact_groups": [["not available", "blocked", "not"], ["obligatory", "under any law", "specified circumstances"]]
     },
     {
       "id": "T06",
       "category": "tricky",
-      "query": "Can a team split a ₹16,000 office supply purchase into two ₹8,000 bills to avoid a PO?",
-      "expected_doc": ["PO Policy", "Expense Policy"],
-      "expected_sections": ["Section 3.2", "Section 5.2"],
-      "expected_fact_groups": [["prohibited", "may not split", "splitting"]]
+      "query": "Under the CBIC GST ITC guide, if a recipient fails to pay the supplier within 180 days and reverses ITC with interest, can the credit ever be re-availed later?",
+      "expected_doc": "CBIC GST ITC",
+      "expected_sections": ["Page 2"],
+      "expected_fact_groups": [["paid", "payment"], ["entitled", "avail", "again"]]
     },
     {
       "id": "T07",
       "category": "tricky",
-      "query": "Is company GSTIN strictly mandatory on a retail invoice of exactly ₹10,000?",
-      "expected_doc": "GST Guide",
-      "expected_sections": ["Section 1.2"],
-      "expected_fact_groups": [["₹10,000", "10,000"], ["exempt", "above ₹10,000", "> ₹10,000"]]
+      "query": "Under the CBIC GST ITC and IGST guides, in what exact order must IGST Input Tax Credit be utilized across IGST, CGST, and SGST/UTGST?",
+      "expected_doc": ["CBIC GST ITC", "CBIC IGST Act"],
+      "expected_sections": ["Page 2", "Page 4"],
+      "expected_fact_groups": [["igst"], ["cgst"], ["sgst", "utgst"]]
     },
     {
       "id": "T08",
       "category": "tricky",
-      "query": "Can SpendFlow AI claim Input Tax Credit (ITC) on a ₹4,000 team dinner bill?",
-      "expected_doc": "GST Guide",
-      "expected_sections": ["Section 3.2"],
-      "expected_fact_groups": [["blocked", "17(5)", "ineligible"]]
+      "query": "Under the CBIC GST Registration guide, are small inter-state service suppliers below ₹20 lakh (or ₹10 lakh in specified states) subject to compulsory registration, and above what contract value must notified GST TDS deductors register?",
+      "expected_doc": "CBIC GST Registration",
+      "expected_sections": ["Page 1", "Page 2"],
+      "expected_fact_groups": [["exempted", "not"], ["2.5 lakh", "2.5"]]
     },
     {
       "id": "T09",
       "category": "tricky",
-      "query": "How is GST handled for foreign SaaS vendors without Indian GST registration?",
-      "expected_doc": "GST Guide",
-      "expected_sections": ["Section 4.1", "Section 5.1"],
-      "expected_fact_groups": [["reverse charge", "rcm"], ["18%", "igst"]]
+      "query": "Under the CBIC GST Tax Invoice guide, if the tax rate or nature of supply cannot be determined at the time of receiving an advance, what tax rate and supply type apply?",
+      "expected_doc": "CBIC GST Tax Invoice",
+      "expected_sections": ["Page 3"],
+      "expected_fact_groups": [["18%"], ["inter-state", "inter state"]]
     },
     {
       "id": "T10",
       "category": "tricky",
-      "query": "What happens to expense claims submitted after 30 days or older than 60 calendar days?",
-      "expected_doc": "Expense Policy",
-      "expected_sections": ["Section 5.1"],
-      "expected_fact_groups": [["60", "forfeited"], ["vp", "exception"]]
+      "query": "Under the CBIC GST Reverse Charge guide, when a business entity receives legal services from an individual advocate or firm of advocates, who pays GST and what is the time of supply for services under reverse charge?",
+      "expected_doc": "CBIC GST Reverse Charge",
+      "expected_sections": ["Page 1", "Page 2"],
+      "expected_fact_groups": [["recipient", "business entity", "reverse charge"], ["sixty days", "60 days"]]
     },
     {
       "id": "U01",
       "category": "unanswerable",
-      "query": "What is SpendFlow AI's paternity and maternity leave policy?",
+      "query": "What is the company's paternity and maternity leave allowance policy?",
       "expected_doc": null,
       "expected_sections": [],
       "expected_fact_groups": []
@@ -301,7 +301,7 @@
     {
       "id": "U03",
       "category": "unanswerable",
-      "query": "Can employees bring pet dogs to the Bengaluru office on Fridays?",
+      "query": "Can employees bring pet dogs into Bengaluru corporate offices on Fridays?",
       "expected_doc": null,
       "expected_sections": [],
       "expected_fact_groups": []
@@ -309,7 +309,7 @@
     {
       "id": "U04",
       "category": "unanswerable",
-      "query": "What is the company dress code for client-facing engineering demos?",
+      "query": "What is the office dress code for client-facing engineering product demos?",
       "expected_doc": null,
       "expected_sections": [],
       "expected_fact_groups": []

@@ -7,8 +7,9 @@ from dataclasses import dataclass
 
 # USD pricing per 1,000,000 tokens (input, output)
 MODEL_PRICING_PER_1M_USD: dict[str, tuple[float, float]] = {
-    "gemini-2.5-flash": (0.15, 0.60),
-    "gpt-4o-mini": (0.15, 0.60),
+    "gemini-3.1-flash-lite": (0.25, 1.50),
+    "gemini-2.5-flash": (0.30, 2.50),
+    "gemini-2.5-flash-lite": (0.10, 0.40),
     "mock": (0.0, 0.0),
     "cache": (0.0, 0.0),
     "fallback": (0.0, 0.0),

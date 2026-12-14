@@ -29,9 +29,12 @@ def test_eval_dataset_exact_counts() -> None:
     assert sum(1 for q in core if q["category"] == "unanswerable") == 5
     assert len(injections) == 5
 
-    # Ensure exact ₹10,000 PO boundary question is present in tricky set
+    # Ensure real statutory boundary questions (GFR Rule 154 ₹25,000 and GeM Rule 149) are present
     tricky_queries = " ".join(q["query"] for q in core if q["category"] == "tricky")
-    assert "₹10,000" in tricky_queries
+    assert "25,000" in tricky_queries
+
+    # Verify zero legacy fake company strings in eval dataset
+    assert "spendflow" not in json.dumps(data).lower()
 
 
 def test_eval_metrics_scoring() -> None:

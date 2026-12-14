@@ -7,9 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install DejaVu fonts for Unicode Rupee (₹) PDF rendering and curl for healthchecks
+# Install curl for healthchecks and ca-certificates for official .gov.in TLS downloads
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    fonts-dejavu-core \
+    ca-certificates \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -20,11 +20,11 @@ RUN uv pip install --system --no-cache .
 
 COPY src ./src
 COPY scripts ./scripts
+COPY data/policies ./data/policies
 COPY eval ./eval
 COPY .env.example ./.env.example
 
-RUN mkdir -p data/policies data/chroma_db eval/results \
-    && python scripts/generate_policies.py
+RUN mkdir -p data/chroma_db eval/results
 
 EXPOSE 8000
 

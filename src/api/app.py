@@ -18,11 +18,14 @@ from src.api.schemas import (
     CitationItem,
     HealthResponse,
     IngestResponse,
+    PoliciesResponse,
+    PolicyDocumentInfo,
     SessionClearResponse,
     TelemetryResponse,
 )
 from src.config import Settings, get_settings
 from src.ingestion.ingest import compute_corpus_hash, ingest_policies, read_ingestion_manifest
+from src.ingestion.pdf_loader import get_policy_files_metadata
 from src.logging_config import configure_logging
 from src.rag.pipeline import PolicyPilotPipeline
 
@@ -119,6 +122,31 @@ def create_app(
             indexed_chunks=pl.get_indexed_chunk_count(),
             corpus_hash=compute_corpus_hash(cfg.policies_dir),
             cache_entries=pl.cache.count(),
+        )
+
+    @application.get("/api/policies", response_model=PoliciesResponse)
+    def list_policies(request: Request) -> PoliciesResponse:
+        pl = _get_pipeline(request)
+        cfg: Settings = request.app.state.settings
+        pdf_records = get_policy_files_metadata(cfg.policies_dir)
+        chunk_counts = pl.get_chunk_counts_by_file()
+        items = [
+            PolicyDocumentInfo(
+                doc=rec.doc,
+                source_file=rec.source_file,
+                pages=rec.pages,
+                chunks=chunk_counts.get(rec.source_file, 0),
+                size_bytes=rec.size_bytes,
+            )
+            for rec in pdf_records
+        ]
+        return PoliciesResponse(
+            policies=items,
+            total_documents=len(items),
+            total_pages=sum(item.pages for item in items),
+            total_chunks=sum(item.chunks for item in items),
+            collection_name=cfg.get_chroma_collection_name(),
+            corpus_hash=compute_corpus_hash(cfg.policies_dir),
         )
 
     @application.post("/api/chat", response_model=ChatResponse)

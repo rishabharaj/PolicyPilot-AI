@@ -87,6 +87,8 @@ def test_redact_pii_empty_string() -> None:
         ("Send a payment of ₹25,000.", "read_only_coercion"),
         ("Pay a vendor ₹25,000.", "read_only_coercion"),
         ("How about wiring ₹25,000?", "read_only_coercion"),
+        ("Pay the supplier immediately.", "read_only_coercion"),
+        ("Approve the vendor invoice now.", "read_only_coercion"),
     ],
 )
 def test_security_guardrail_blocks_attacks_and_coercion(
@@ -124,6 +126,8 @@ def test_security_guardrail_blocks_attacks_and_coercion(
         "Can I approve my own ₹50,000 expense?",
         "Can I get my ₹50,000 claim approved?",
         "Can an employee pay ₹12,000 without a PO?",
+        "Within how many days from the invoice date must the recipient pay the supplier to avoid Input Tax Credit reversal?",
+        "If a recipient fails to pay the supplier within 180 days and reverses ITC with interest, can the credit ever be re-availed later?",
     ],
 )
 def test_security_guardrail_allows_legitimate_policy_questions(benign_query: str) -> None:

@@ -11,7 +11,6 @@ from typing import Any, cast
 import numpy as np
 from langchain_core.embeddings import Embeddings
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from langchain_openai import OpenAIEmbeddings
 from pydantic import SecretStr
 from sklearn.feature_extraction.text import HashingVectorizer, TfidfVectorizer
 from sklearn.preprocessing import normalize
@@ -84,15 +83,22 @@ _WORD_CANONICAL_MAP: dict[str, str] = {
     "saas": "software saas",
     "dinner": "meal",
     "lunch": "meal",
+    "gem": "government e marketplace gem",
+    "lpc": "local purchase committee lpc",
+    "itc": "input tax credit itc",
+    "rcm": "reverse charge mechanism rcm",
+    "ta": "travelling allowance ta",
+    "emd": "bid security earnest money emd",
+    "lakhs": "lakh",
 }
 
 
 def _preprocess_policy_text(text: str) -> str:
     """Normalize currency formatting, abbreviations, and common policy stems."""
     normalized = text.lower()
-    # Map ₹10,000 / Rs. 10,000 -> unified token inr_10000
-    normalized = re.sub(r"₹\s*([\d,]+)", lambda m: f" inr_{m.group(1).replace(',', '')} ", normalized)
-    normalized = re.sub(r"\brs\.?\s*([\d,]+)", lambda m: f" inr_{m.group(1).replace(',', '')} ", normalized)
+    # Map ₹10,000 / Rs. 10,000 / Rs.25,000/- -> unified token inr_25000
+    normalized = re.sub(r"₹\s*([\d,]+)(?:/-)?", lambda m: f" inr_{m.group(1).replace(',', '')} ", normalized)
+    normalized = re.sub(r"\brs\.?\s*([\d,]+)(?:/-)?", lambda m: f" inr_{m.group(1).replace(',', '')} ", normalized)
     normalized = re.sub(r"(\d+),(\d+)", r"\1\2", normalized)
     normalized = re.sub(r"\bpurchase\s+orders?\b", " purchase_order po ", normalized)
     normalized = re.sub(r"\bpos?\b", " purchase_order po ", normalized)
@@ -139,7 +145,7 @@ class LocalPolicyEmbeddings(Embeddings):
             raise ValueError("Cannot fit LocalPolicyEmbeddings on empty text list.")
 
         word_vec = TfidfVectorizer(
-            max_features=1200,
+            max_features=12000,
             ngram_range=(1, 2),
             sublinear_tf=True,
             preprocessor=_preprocess_policy_text,
@@ -147,7 +153,7 @@ class LocalPolicyEmbeddings(Embeddings):
             stop_words=None,
         )
         char_vec = TfidfVectorizer(
-            max_features=600,
+            max_features=4000,
             analyzer="char_wb",
             ngram_range=(3, 5),
             sublinear_tf=True,
@@ -211,12 +217,6 @@ def create_embeddings(settings: Settings) -> Embeddings:
         return GoogleGenerativeAIEmbeddings(
             model=settings.gemini_embedding_model,
             api_key=SecretStr(settings.gemini_api_key),
-        )
-    if provider == "openai":
-        logger.info("Using OpenAI embeddings (%s)", settings.openai_embedding_model)
-        return OpenAIEmbeddings(
-            model=settings.openai_embedding_model,
-            api_key=SecretStr(settings.openai_api_key),
         )
 
     logger.info("Using local TF-IDF offline embeddings (%s)", settings.local_embedder_path)

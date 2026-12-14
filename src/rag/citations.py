@@ -5,9 +5,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-# Matches inline tags like [Expense Policy, Section 2.1] or [PO Policy, Section 3.1: Emergency ...]
+# Matches inline tags like [GFR 2017 Procurement, Rule 154], [CBIC GST Tax Invoice, Page 2],
+# [Expense Policy, Section 2.1], or [GFR 2017 Expenditure, Appendix 1]
 _INLINE_CITATION_RE = re.compile(
-    r"\[(?P<doc>[^\[\],]+?),\s*(?P<section>Section\s+\d+\.\d+)(?:[^\]]*)\]",
+    r"\[(?P<doc>[^\[\],]+?),\s*(?P<section>(?:Section\s+\d+(?:\.\d+)?|Rule\s+\d+|Page\s+\d+|Appendix\s+\d+))(?:[^\]]*)\]",
     re.IGNORECASE,
 )
 
@@ -41,8 +42,9 @@ class CitationVerificationResult:
 
 def _normalize_key(doc: str, section: str) -> tuple[str, str]:
     clean_doc = " ".join(doc.strip().lower().split())
-    sec_match = re.search(r"section\s+(\d+\.\d+)", section, flags=re.IGNORECASE)
-    clean_sec = f"section {sec_match.group(1)}" if sec_match else section.strip().lower()
+    sec_str = " ".join(section.strip().lower().split())
+    sec_match = re.search(r"(section\s+\d+(?:\.\d+)?|rule\s+\d+|page\s+\d+|appendix\s+\d+)", sec_str)
+    clean_sec = sec_match.group(1) if sec_match else sec_str
     return clean_doc, clean_sec
 
 
@@ -50,7 +52,7 @@ def verify_citations(
     answer: str,
     retrieved_chunks: list[RetrievedChunk],
 ) -> CitationVerificationResult:
-    """Verify inline [Doc, Section] citations match retrieved chunk metadata."""
+    """Verify inline [Doc, Section/Rule/Page] citations match retrieved chunk metadata."""
     if not answer.strip():
         return CitationVerificationResult(
             answer="This topic is not covered in the policy.",

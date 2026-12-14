@@ -17,15 +17,68 @@
   const citationsList = document.getElementById("citations-list");
   const citationCount = document.getElementById("citation-count");
   const promptChips = document.getElementById("prompt-chips");
+  const indexedPoliciesList = document.getElementById("indexed-policies-list");
+  const indexedPoliciesSummary = document.getElementById("indexed-policies-summary");
 
   async function refreshHealth() {
     try {
       const res = await fetch("/health");
       if (!res.ok) throw new Error("Health check failed");
       const data = await res.json();
-      statusPill.textContent = `${data.llm_provider.toUpperCase()} / ${data.embedding_provider.toUpperCase()} · ${data.indexed_chunks} chunks`;
+      const activeModel = data.llm_provider === "mock"
+        ? `${data.llm_provider.toUpperCase()} / ${data.embedding_provider.toUpperCase()}`
+        : `${data.llm_model} / ${data.embedding_provider.toUpperCase()}`;
+      statusPill.textContent = `${activeModel} · ${data.indexed_chunks} chunks`;
     } catch {
       statusPill.textContent = "Server offline";
+    }
+  }
+
+  async function refreshPolicies() {
+    if (!indexedPoliciesList) return;
+    try {
+      const res = await fetch("/api/policies");
+      if (!res.ok) throw new Error("Policies fetch failed");
+      const data = await res.json();
+      const policies = data.policies || [];
+      indexedPoliciesList.replaceChildren();
+
+      if (indexedPoliciesSummary) {
+        indexedPoliciesSummary.textContent = `${data.total_documents} docs · ${data.total_pages}p · ${data.total_chunks} chunks`;
+      }
+
+      if (!policies.length) {
+        const empty = document.createElement("li");
+        empty.className = "policy-loading";
+        empty.textContent = "No policy PDFs found in data/policies/.";
+        indexedPoliciesList.appendChild(empty);
+        return;
+      }
+
+      policies.forEach((pol) => {
+        const li = document.createElement("li");
+        li.title = `${pol.source_file} (${Math.round(pol.size_bytes / 1024)} KB)`;
+
+        const docSpan = document.createElement("span");
+        docSpan.className = "policy-doc";
+        docSpan.innerHTML =
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+        docSpan.appendChild(document.createTextNode(` ${pol.doc}`));
+
+        const metaSpan = document.createElement("span");
+        metaSpan.className = "policy-meta";
+        metaSpan.textContent = `${pol.pages}p · ${pol.chunks} chunks`;
+
+        li.append(docSpan, metaSpan);
+        indexedPoliciesList.appendChild(li);
+      });
+    } catch {
+      if (indexedPoliciesSummary) indexedPoliciesSummary.textContent = "Offline";
+      indexedPoliciesList.replaceChildren();
+      const errLi = document.createElement("li");
+      errLi.className = "policy-loading";
+      errLi.textContent = "Unable to load policy metadata.";
+      indexedPoliciesList.appendChild(errLi);
     }
   }
 
@@ -41,10 +94,10 @@
       return;
     }
 
-    citations.forEach((cit) => {
+    citations.forEach((cit, idx) => {
       const card = document.createElement("div");
       card.className = "citation-card";
-      if (highlightTag && cit.citation_tag === highlightTag) {
+      if ((highlightTag && cit.citation_tag === highlightTag) || (!highlightTag && idx === 0)) {
         card.classList.add("highlighted");
       }
 
@@ -75,7 +128,7 @@
   }
 
   function renderAnswerWithCitationButtons(container, answerText, citations) {
-    const regex = /(\[[^\[\],]+,\s*Section\s+\d+\.\d+[^\]]*\])/gi;
+    const regex = /(\[[^\[\],]+,\s*(?:Section\s+\d+(?:\.\d+)?|Rule\s+\d+|Page\s+\d+|Appendix\s+\d+)[^\]]*\])/gi;
     const parts = answerText.split(regex);
     parts.forEach((part) => {
       if (part.match(regex)) {
@@ -89,6 +142,15 @@
         container.appendChild(document.createTextNode(part));
       }
     });
+  }
+
+  function createBotAvatar() {
+    const span = document.createElement("span");
+    span.className = "bot-avatar";
+    span.setAttribute("aria-hidden", "true");
+    span.innerHTML =
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z"/></svg>';
+    return span;
   }
 
   function appendUserMessage(text) {
@@ -117,34 +179,50 @@
 
     const header = document.createElement("div");
     header.className = "msg-header";
+
+    const authorWrap = document.createElement("div");
+    authorWrap.className = "msg-author-wrap";
     const author = document.createElement("span");
     author.className = "msg-author";
     author.textContent = "PolicyPilot AI";
-    header.appendChild(author);
+    authorWrap.append(createBotAvatar(), author);
+    header.appendChild(authorWrap);
+
+    const headerBadges = document.createElement("div");
+    headerBadges.className = "msg-header-badges";
 
     if (data.guardrail_blocked) {
       const gb = document.createElement("span");
       gb.className = "badge badge-danger";
       gb.textContent = `Blocked: ${data.guardrail_type}`;
-      header.appendChild(gb);
+      headerBadges.appendChild(gb);
     }
     if (data.fallback_used) {
       const fb = document.createElement("span");
       fb.className = "badge badge-warn";
       fb.textContent = "Direct Policy Fallback";
-      header.appendChild(fb);
+      headerBadges.appendChild(fb);
     }
     if (data.pii_redacted_count > 0) {
       const pb = document.createElement("span");
       pb.className = "badge badge-warn";
       pb.textContent = `PII Redacted (${data.pii_redacted_count})`;
-      header.appendChild(pb);
+      headerBadges.appendChild(pb);
     }
     if (data.gstin_preserved_count > 0) {
       const gst = document.createElement("span");
       gst.className = "badge badge-success";
       gst.textContent = `GSTIN Preserved (${data.gstin_preserved_count})`;
-      header.appendChild(gst);
+      headerBadges.appendChild(gst);
+    }
+    if (!data.guardrail_blocked && !data.fallback_used && (data.citations || []).length > 0) {
+      const grounded = document.createElement("span");
+      grounded.className = "badge badge-info";
+      grounded.textContent = "RAG Grounded";
+      headerBadges.appendChild(grounded);
+    }
+    if (headerBadges.children.length > 0) {
+      header.appendChild(headerBadges);
     }
 
     const body = document.createElement("div");
@@ -253,4 +331,5 @@
   });
 
   refreshHealth();
+  refreshPolicies();
 })();

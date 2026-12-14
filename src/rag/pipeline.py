@@ -122,6 +122,23 @@ class PolicyPilotPipeline:
         except Exception:
             return 0
 
+    def get_chunk_counts_by_file(self) -> dict[str, int]:
+        """Return actual indexed chunk counts grouped by source_file from ChromaDB."""
+        try:
+            vs = self._get_vector_store()
+            data = vs._collection.get(include=["metadatas"])
+            metadatas = data.get("metadatas") or []
+            counts: dict[str, int] = {}
+            for meta in metadatas:
+                if not isinstance(meta, dict):
+                    continue
+                src = str(meta.get("source_file", "")).strip()
+                if src:
+                    counts[src] = counts.get(src, 0) + 1
+            return counts
+        except Exception:
+            return {}
+
     def retrieve(self, query: str) -> list[RetrievedChunk]:
         """Retrieve top-k policy chunks within configured distance threshold."""
         vs = self._get_vector_store()

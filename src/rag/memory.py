@@ -39,10 +39,32 @@ _EXPENSE_CATEGORIES = (
 _STANDALONE_SUBJECT_HINTS = (
     "po",
     "purchase order",
+    "gfr",
+    "gem",
+    "lpc",
+    "purchase committee",
+    "quotation",
+    "tender",
+    "bid security",
+    "emd",
+    "performance security",
     "gstin",
     "gst",
+    "igst",
+    "cgst",
+    "sgst",
+    "utgst",
     "itc",
+    "input tax credit",
     "rcm",
+    "reverse charge",
+    "registration",
+    "turnover",
+    "bill of supply",
+    "credit note",
+    "debit note",
+    "travelling allowance",
+    "ta",
     "meals",
     "meal",
     "travel",
@@ -57,6 +79,11 @@ _STANDALONE_SUBJECT_HINTS = (
     "reimbursement",
     "receipt",
     "invoice",
+    "advance",
+    "imprest",
+    "sanction",
+    "record",
+    "retention",
     "policy",
     "guide",
     "slab",
@@ -241,7 +268,29 @@ def _deterministic_contextualize(query: str, history: list[MemoryMessage]) -> st
         # expand it cleanly into a standalone question without dragging unrelated prior topics.
         if any(
             re.search(rf"\b{re.escape(hint)}\b", new_subject.lower())
-            for hint in ("po", "purchase order", "gstin", "gst", "itc", "rcm", "auto-approve", "emergency", "reimbursement", "receipt")
+            for hint in (
+                "po",
+                "purchase order",
+                "gfr",
+                "gem",
+                "lpc",
+                "gstin",
+                "gst",
+                "igst",
+                "itc",
+                "rcm",
+                "reverse charge",
+                "registration",
+                "bid security",
+                "performance security",
+                "tender",
+                "auto-approve",
+                "emergency",
+                "reimbursement",
+                "receipt",
+                "travelling allowance",
+                "ta",
+            )
         ):
             return f"What is the policy for {new_subject}?"
 
@@ -281,7 +330,9 @@ def contextualize_query(
                 ),
             ]
             result = llm.invoke(prompt_messages)
-            rewritten = redact_pii(str(getattr(result, "content", result)).strip())
+            from src.rag.llm import extract_message_text
+
+            rewritten = redact_pii(extract_message_text(result))
             if rewritten:
                 return rewritten, rewritten.lower() != query.strip().lower()
         except Exception as exc:

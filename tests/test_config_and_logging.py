@@ -7,6 +7,16 @@ import logging
 import pytest
 from src.config import Settings
 from src.logging_config import PIIRedactingLogFilter, configure_logging
+from src.rag.telemetry import calculate_cost_usd
+
+
+def test_default_gemini_model_and_pricing() -> None:
+    cfg = Settings.model_validate({})
+    assert cfg.gemini_model == "gemini-3.1-flash-lite"
+    assert cfg.gemini_embedding_model == "gemini-embedding-001"
+    # $0.25/1M input + $1.50/1M output
+    cost = calculate_cost_usd("gemini-3.1-flash-lite", input_tokens=1_000_000, output_tokens=1_000_000)
+    assert cost == 1.75
 
 
 def test_provider_fallback_when_keys_missing() -> None:
@@ -24,21 +34,19 @@ def test_provider_fallback_when_keys_missing() -> None:
 def test_provider_strict_mode_raises_without_key() -> None:
     cfg = Settings(
         llm_provider="gemini",
-        embedding_provider="openai",
+        embedding_provider="gemini",
         gemini_api_key="",
-        openai_api_key="",
         allow_mock_fallback=False,
     )
     with pytest.raises(ValueError, match="GEMINI_API_KEY"):
         _ = cfg.effective_llm_provider
-    with pytest.raises(ValueError, match="OPENAI_API_KEY"):
+    with pytest.raises(ValueError, match="GEMINI_API_KEY"):
         _ = cfg.effective_embedding_provider
 
 
 def test_chroma_collection_isolation_names() -> None:
-    cfg = Settings(gemini_api_key="g-key", openai_api_key="o-key")
+    cfg = Settings(gemini_api_key="g-key")
     assert cfg.get_chroma_collection_name("gemini") == "policypilot_policies_gemini"
-    assert cfg.get_chroma_collection_name("openai") == "policypilot_policies_openai"
     assert cfg.get_chroma_collection_name("local") == "policypilot_policies_local"
 
 

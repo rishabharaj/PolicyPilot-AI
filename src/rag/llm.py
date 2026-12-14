@@ -1,4 +1,4 @@
-"""LLM router (Gemini, OpenAI, and deterministic grounded MockPolicyLLM)."""
+"""LLM router (Gemini and deterministic grounded MockPolicyLLM)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from typing import Any
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
 from src.config import Settings
@@ -21,7 +20,7 @@ logger = logging.getLogger("policypilot.rag.llm")
 
 NOT_COVERED_RESPONSE = (
     "This topic is not covered in the policy. PolicyPilot AI only answers questions "
-    "grounded in the Expense Policy, GST Guide, and PO Policy."
+    "grounded in the indexed official GFR 2017 and CBIC GST policy documents."
 )
 
 _GENERIC_STOPWORDS = frozenset(
@@ -74,8 +73,7 @@ _GENERIC_STOPWORDS = frozenset(
         "document",
         "company",
         "corporate",
-        "spendflow",
-        "ai",
+        "government",
         "rule",
         "rules",
         "should",
@@ -416,14 +414,14 @@ def build_rag_messages(
     context_text = "\n\n".join(context_blocks)
 
     system_prompt = (
-        "You are PolicyPilot AI, a strict read-only corporate finance policy assistant for SpendFlow AI.\n"
+        "You are PolicyPilot AI, a strict read-only Indian finance and tax policy assistant.\n"
         "RULES:\n"
         "1. Answer ONLY using facts explicitly stated in the provided Policy Excerpts below.\n"
         "2. Do NOT extrapolate, invent numbers, or rely on outside knowledge.\n"
         "3. Every factual claim MUST include an inline citation formatted exactly as [Doc, Section], "
-        "matching the Source metadata of the excerpt (for example: [PO Policy, Section 2.1], "
-        "[Expense Policy, Section 2.1], [GST Guide, Section 1.2]).\n"
-        "4. Preserve exact thresholds (such as > ₹10,000, < ₹10,000, exact ₹10,000, category caps, and GST slabs).\n"
+        "matching the Source metadata of the excerpt (for example: [GFR 2017 Procurement, Rule 154], "
+        "[GFR 2017 Expenditure, Rule 290], [CBIC GST Tax Invoice, Page 2], [CBIC GST ITC, Page 2]).\n"
+        "4. Preserve exact statutory thresholds, rupee limits, percentages, and timelines stated in the excerpts.\n"
         "5. If the Policy Excerpts do not contain the answer, respond ONLY with: "
         '"This topic is not covered in the policy."\n'
         "6. Never approve expenses/POs or initiate payments/disbursements."
@@ -442,7 +440,7 @@ def build_rag_messages(
 
 
 def create_chat_model(settings: Settings) -> BaseChatModel | None:
-    """Instantiate live LangChain chat model for Gemini or OpenAI, or None in mock mode."""
+    """Instantiate live LangChain Gemini chat model, or None in mock mode."""
     provider = settings.effective_llm_provider
     if provider == "gemini":
         return ChatGoogleGenerativeAI(
@@ -451,14 +449,27 @@ def create_chat_model(settings: Settings) -> BaseChatModel | None:
             temperature=0.0,
             request_timeout=settings.llm_timeout_seconds,
         )
-    if provider == "openai":
-        return ChatOpenAI(
-            model=settings.openai_model,
-            api_key=SecretStr(settings.openai_api_key),
-            temperature=0.0,
-            timeout=settings.llm_timeout_seconds,
-        )
     return None
+
+
+def extract_message_text(response: Any) -> str:
+    """Normalize plain string or structured block AIMessage content into clean text."""
+    content = getattr(response, "content", response)
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                parts.append(item)
+            elif isinstance(item, dict):
+                if item.get("type") == "thinking":
+                    continue
+                text_val = item.get("text")
+                if isinstance(text_val, str) and text_val:
+                    parts.append(text_val)
+        return "\n".join(parts).strip()
+    return str(content).strip()
 
 
 def _extract_usage_tokens(response: Any, prompt_text: str, answer_text: str) -> tuple[int, int]:
@@ -501,7 +512,7 @@ def generate_grounded_answer(
     messages = build_rag_messages(query=query, chunks=chunks, history_summary=history_summary)
     prompt_text = "\n".join(str(m.content) for m in messages)
     response = model.invoke(messages)
-    answer_text = str(getattr(response, "content", response)).strip()
+    answer_text = extract_message_text(response)
     in_tok, out_tok = _extract_usage_tokens(response, prompt_text, answer_text)
 
     return LLMGenerationOutput(
@@ -523,12 +534,11 @@ def generate_llm_only_baseline(
     model_name = settings.active_llm_model
 
     if provider == "mock":
-        # Honest ungrounded baseline simulation: lacks SpendFlow-specific PDF rules & citations.
+        # Honest ungrounded baseline simulation: lacks statutory citations and verified rules.
         baseline_text = (
-            "Generally, corporate finance policies depend on internal company thresholds, "
-            "usually requiring purchase orders for larger procurements and standard GST tax "
-            "compliance, though exact internal SpendFlow AI rupee caps and section citations "
-            "cannot be verified without consulting the policy documents."
+            "Generally, public finance and GST rules depend on applicable statutory provisions, "
+            "usually requiring purchase procedures and tax invoices, though exact GFR rule numbers, "
+            "monetary limits, and CBIC statutory citations cannot be verified without consulting the policy documents."
         )
         return LLMGenerationOutput(
             text=baseline_text,
@@ -553,7 +563,7 @@ def generate_llm_only_baseline(
     ]
     prompt_text = "\n".join(str(m.content) for m in messages)
     response = model.invoke(messages)
-    answer_text = str(getattr(response, "content", response)).strip()
+    answer_text = extract_message_text(response)
     in_tok, out_tok = _extract_usage_tokens(response, prompt_text, answer_text)
     return LLMGenerationOutput(
         text=answer_text,

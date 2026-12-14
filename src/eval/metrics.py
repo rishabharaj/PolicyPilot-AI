@@ -51,6 +51,7 @@ class SuiteMetrics:
 def _normalize_for_match(text: str) -> str:
     cleaned = text.lower()
     cleaned = re.sub(r"(\d),(\d)", r"\1\2", cleaned)
+    cleaned = re.sub(r"(?<=[a-z])-(?=[a-z])", " ", cleaned)
     return cleaned
 
 

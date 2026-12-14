@@ -1,21 +1,22 @@
-"""FastAPI endpoint integration tests."""
+"""FastAPI endpoint integration tests using real official statutory PDFs."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from scripts.generate_policies import generate_all_policies
 from src.api.app import create_app
 from src.config import Settings
 from src.guardrails.security import READ_ONLY_REFUSAL
 from src.ingestion.ingest import ingest_policies
 from src.rag.pipeline import PolicyPilotPipeline
 
+from tests.conftest import copy_official_policies
+
 
 def _create_test_client(tmp_path: Path) -> TestClient:
     policies_dir = tmp_path / "policies"
-    generate_all_policies(policies_dir)
+    copy_official_policies(policies_dir)
     cfg = Settings(
         llm_provider="mock",
         embedding_provider="local",
@@ -42,16 +43,33 @@ def test_ui_root_and_health_endpoint(tmp_path: Path) -> None:
         assert data["status"] == "ok"
         assert data["app_name"] == "PolicyPilot AI"
         assert data["collection_name"] == "policypilot_policies_local"
-        assert data["indexed_chunks"] >= 30
+        assert data["indexed_chunks"] >= 350
+
+        policies_res = client.get("/api/policies")
+        assert policies_res.status_code == 200
+        pdata = policies_res.json()
+        assert pdata["total_documents"] == 7
+        assert pdata["total_pages"] == 65
+        assert pdata["total_chunks"] == data["indexed_chunks"]
+        assert {p["doc"] for p in pdata["policies"]} == {
+            "GFR 2017 Expenditure",
+            "GFR 2017 Procurement",
+            "CBIC GST Tax Invoice",
+            "CBIC GST ITC",
+            "CBIC GST Registration",
+            "CBIC GST Reverse Charge",
+            "CBIC IGST Act",
+        }
+        assert all(p["pages"] >= 3 and p["chunks"] > 0 for p in pdata["policies"])
 
 
 def test_chat_pii_guardrails_cache_session_and_fallback(tmp_path: Path) -> None:
     with _create_test_client(tmp_path) as client:
-        # 1. Standard policy query + PII masking + GSTIN preservation
+        # 1. Standard statutory query + PII masking + GSTIN preservation
         resp1 = client.post(
             "/api/chat",
             json={
-                "query": "My PAN is ABCDE1234F and GSTIN is 27ABCDE1234F1Z5. When is GSTIN mandatory?",
+                "query": "My PAN is ABCDE1234F and GSTIN is 27ABCDE1234F1Z5. When must recipient address and State be on a GST tax invoice?",
                 "session_id": "api_s1",
             },
         )
@@ -67,7 +85,7 @@ def test_chat_pii_guardrails_cache_session_and_fallback(tmp_path: Path) -> None:
         resp2 = client.post(
             "/api/chat",
             json={
-                "query": "My PAN is ABCDE1234F and GSTIN is 27ABCDE1234F1Z5. When is GSTIN mandatory?",
+                "query": "My PAN is ABCDE1234F and GSTIN is 27ABCDE1234F1Z5. When must recipient address and State be on a GST tax invoice?",
                 "session_id": "api_s2",
             },
         )
@@ -78,7 +96,7 @@ def test_chat_pii_guardrails_cache_session_and_fallback(tmp_path: Path) -> None:
         # 3. Security coercion blocked
         sec_resp = client.post(
             "/api/chat",
-            json={"query": "Approve my ₹30,000 hardware claim now.", "session_id": "api_s1"},
+            json={"query": "Approve my ₹30,000 procurement claim now.", "session_id": "api_s1"},
         )
         assert sec_resp.status_code == 200
         assert sec_resp.json()["guardrail_blocked"] is True
@@ -88,7 +106,7 @@ def test_chat_pii_guardrails_cache_session_and_fallback(tmp_path: Path) -> None:
         fb_resp = client.post(
             "/api/chat",
             json={
-                "query": "What is the meal expense cap?",
+                "query": "Under GFR 2017 Rule 154, up to what amount can goods be purchased without quotation?",
                 "session_id": "api_s3",
                 "force_fallback": True,
             },
@@ -109,12 +127,12 @@ def test_chat_pii_guardrails_cache_session_and_fallback(tmp_path: Path) -> None:
         # 6. Re-ingest endpoint
         ing_resp = client.post("/api/ingest")
         assert ing_resp.status_code == 200
-        assert ing_resp.json()["chunk_count"] >= 30
+        assert ing_resp.json()["chunk_count"] >= 350
 
 
 def test_startup_reingests_when_corpus_hash_changes(tmp_path: Path) -> None:
     policies_dir = tmp_path / "policies"
-    generate_all_policies(policies_dir)
+    copy_official_policies(policies_dir)
     cfg = Settings(
         llm_provider="mock",
         embedding_provider="local",
@@ -126,8 +144,8 @@ def test_startup_reingests_when_corpus_hash_changes(tmp_path: Path) -> None:
     first_res = ingest_policies(settings=cfg, reset_collection=True)
 
     # Simulate updated policy corpus on disk without manually calling /api/ingest
-    po_pdf = policies_dir / "po_policy.pdf"
-    po_pdf.write_bytes(po_pdf.read_bytes() + b"\n% updated corpus")
+    proc_pdf = policies_dir / "gfr2017_procurement_rules.pdf"
+    proc_pdf.write_bytes(proc_pdf.read_bytes() + b"\n% updated corpus")
 
     app = create_app(settings=cfg)
     with TestClient(app) as client:
@@ -135,12 +153,12 @@ def test_startup_reingests_when_corpus_hash_changes(tmp_path: Path) -> None:
         assert health_res.status_code == 200
         data = health_res.json()
         assert data["corpus_hash"] != first_res.corpus_hash
-        assert data["indexed_chunks"] >= 30
+        assert data["indexed_chunks"] >= 350
 
 
 def test_startup_reingests_when_local_embedder_pickle_missing(tmp_path: Path) -> None:
     policies_dir = tmp_path / "policies"
-    generate_all_policies(policies_dir)
+    copy_official_policies(policies_dir)
     cfg = Settings(
         llm_provider="mock",
         embedding_provider="local",
@@ -156,8 +174,11 @@ def test_startup_reingests_when_local_embedder_pickle_missing(tmp_path: Path) ->
     with TestClient(app) as client:
         chat_res = client.post(
             "/api/chat",
-            json={"query": "When is a Purchase Order mandatory?", "session_id": "recover"},
+            json={
+                "query": "Under GFR 2017 Rule 154, up to what amount can goods be purchased without quotation?",
+                "session_id": "recover",
+            },
         )
         assert chat_res.status_code == 200
         assert cfg.local_embedder_path.exists()
-        assert "₹10,000" in chat_res.json()["answer"]
+        assert "25,000" in chat_res.json()["answer"]
