@@ -53,69 +53,39 @@ UI walkthrough recorded in full-screen Google Chrome (`1536×864`) demonstrating
 ### End-to-End Runtime & RAG Pipeline
 
 ```mermaid
+%%{init: {'flowchart': {'nodeSpacing': 24, 'rankSpacing': 30, 'curve': 'basis'}}}%%
 flowchart TB
-    subgraph Client["1. Presentation & API Layer"]
-        UI["Built-in Chat UI<br/>src/static/ — Citations, Telemetry & Fallback Toggle"]
-        API["FastAPI Server<br/>POST /api/chat · GET /health · POST /api/ingest"]
-        UI <--> API
-    end
+    IN["1. POST /api/chat + PII Redactor<br/>Masks PAN/Aadhaar · Keeps GSTIN · Safe Logs"] --> GUARD{"2. Security Guardrail<br/>Allowed?"}
 
-    subgraph Security["2. Privacy & Security Guardrails"]
-        PII["PII Redactor<br/>Masks PAN & Aadhaar · Preserves 15-char GSTIN"]
-        LOG["PIIRedactingLogFilter<br/>Sanitizes All Runtime Logs"]
-        GUARD["Security Guardrail<br/>Blocks Prompt Injection & Payment/Approval Coercion"]
-        API --> PII --> GUARD
-        PII -.-> LOG
-    end
+    GUARD -->|"Blocked"| REF["Read-Only Refusal<br/>No payments or approvals"]
+    GUARD -->|"Allowed"| MEM["3. 5-Turn Memory + SQLite Cache<br/>Exact & Cosine >= 0.96"]
 
-    subgraph MemoryCache["3. Session Memory & Response Cache"]
-        MEM["Sliding Session Memory<br/>deque(maxlen=5) + Follow-up Contextualizer"]
-        CACHE[("SQLite Cache<br/>data/cache.db<br/>Exact + Cosine >= 0.96<br/>corpus_hash Invalidated")]
-        GUARD -->|Safe Query| MEM --> CACHE
-    end
+    MEM -->|"Cache Hit ($0)"| RESP["5. JSON Response + Telemetry<br/>Citations · Tokens · USD · ms"]
+    MEM -->|"Cache Miss"| RET{"4. ChromaDB Top-5 Retrieval<br/>Relevant Match?"}
 
-    subgraph Retrieval["4. Provider-Isolated Vector Retrieval"]
-        EMB["Embedding Router<br/>Gemini · Local TF-IDF/SVD"]
-        CHROMA[("ChromaDB Persistent Store<br/>policypilot_policies_gemini<br/>policypilot_policies_local")]
-        THRESH{"Top-5 Chunks<br/>Within Distance<br/>Threshold?"}
-        CACHE -->|Cache Miss| EMB --> CHROMA --> THRESH
-    end
+    RET -->|"Matched"| LLM["Gemini Flash-Lite + Verifier<br/>Enforces Doc / Rule / Page tags"]
+    RET -->|"LLM Error / Toggle"| FALL["Direct Policy Fallback<br/>Renders Top-5 Excerpts"]
+    RET -->|"Out of Scope"| OOS["Grounded Refusal<br/>'Not covered in the policy'"]
 
-    subgraph Generation["5. Grounded Generation, Verification & Fallback"]
-        LLM["LLM Router<br/>gemini-3.1-flash-lite · mock"]
-        VERIFY["Post-Generation Citation Verifier<br/>Enforces Retrieved [Doc, Section] Tags"]
-        FALLBACK["Direct Policy Fallback<br/>Renders Top-5 [Doc, Section] Excerpts"]
-        OOS["Grounded Refusal<br/>'not covered in the policy'"]
-        TELEM["Telemetry Tracker<br/>Tokens · USD Cost · Latency ms"]
-
-        THRESH -->|Yes| LLM
-        THRESH -->|No| OOS
-        LLM -->|Success| VERIFY
-        LLM -->|Timeout / Error / Toggle| FALLBACK
-        VERIFY --> TELEM
-        FALLBACK --> TELEM
-        OOS --> TELEM
-    end
-
-    GUARD -->|Blocked| REFUSE["Fixed Read-Only Refusal<br/>Cannot initiate payments or approve POs/expenses"]
-    CACHE -->|Cache Hit · cost_usd = 0.0| API
-    TELEM --> API
-    REFUSE --> API
+    REF --> RESP
+    LLM --> RESP
+    FALL --> RESP
+    OOS --> RESP
 ```
+
+**Pipeline Stages at a Glance:**
+1. **Presentation & API (`src/static/`, `src/api/`)**: Built-in glassmorphic Chat UI communicates with `POST /api/chat`, `GET /api/policies`, `GET /health`, and `POST /api/ingest`.
+2. **Privacy & Security (`src/guardrails/`, `src/logging_config.py`)**: Masks PAN/Aadhaar patterns while preserving 15-char GSTINs across user queries, session history, and runtime logs (`PIIRedactingLogFilter`), then blocks prompt-injection and payment/approval coercion.
+3. **Session Memory & Cache (`src/rag/memory.py`, `src/rag/cache.py`)**: Contextualizes follow-ups over a `deque(maxlen=5)` history window and checks `data/cache.db` (exact + `>= 0.96` semantic match, invalidated by `corpus_hash`).
+4. **Vector Retrieval (`src/ingestion/`, ChromaDB)**: Embeds cache misses (`gemini-embedding-001` or `LocalPolicyEmbeddings`) and fetches top-5 chunks from `policypilot_policies_gemini` or `policypilot_policies_local`.
+5. **Grounded Generation & Fallback (`src/rag/pipeline.py`, `src/rag/telemetry.py`)**: Runs `gemini-3.1-flash-lite`, verifies inline `[Doc, Rule/Page]` tags against retrieved metadata, triggers Direct Policy Fallback on timeout/error/toggle, or returns `"not covered in the policy"` when below relevance threshold.
 
 ### Official Document Ingestion Pipeline
 
 ```mermaid
+%%{init: {'flowchart': {'nodeSpacing': 26, 'rankSpacing': 32}}}%%
 flowchart LR
-    FETCH["scripts/fetch_official_policies.py<br/>Official cga.nic.in & gstcouncil.gov.in PDFs"]
-    PDF["data/policies/<br/>7 Official Indian Statutory PDFs (65 pages)"]
-    PARSE["Column-Aware PyMuPDF Parser (fitz)<br/>Extracts Text + Rule N / Appendix / Page"]
-    SPLIT["RecursiveCharacterTextSplitter<br/>chunk_size=900 · chunk_overlap=150 (414 chunks)"]
-    HASH["SHA-256 Corpus Hash<br/>Invalidates Stale Cache Entries"]
-    VEC["Provider-Namespaced ChromaDB<br/>policypilot_policies_{gemini|local}"]
-
-    FETCH --> PDF --> PARSE --> SPLIT --> VEC
-    PDF --> HASH
+    FETCH["1. Official PDFs (65p)<br/>GFR 2017 · CBIC GST"] --> PARSE["2. PyMuPDF + Splitter<br/>900 / 150 (414 Chunks)"] --> VEC[("3. ChromaDB Store<br/>gemini · local · SHA-256 Hash")]
 ```
 
 ---
